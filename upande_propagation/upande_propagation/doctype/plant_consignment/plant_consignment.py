@@ -83,6 +83,9 @@ class PlantConsignment(Document):
 
 	def validate(self):
 		self.set_defaults()
+		from upande_propagation import plan_links
+
+		plan_links.link_consignment(self)
 		self.validate_quantity()
 		self.validate_warehouses()
 		self.set_unbatched()

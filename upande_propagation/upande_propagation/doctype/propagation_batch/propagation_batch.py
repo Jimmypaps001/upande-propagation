@@ -44,6 +44,7 @@ class PropagationBatch(Document):
 		self.set_iso_week_year()
 		self.set_from_consignment()
 		self.set_variety_name()
+		self.set_raised_for()
 		self.set_method()
 		self.set_material_needed()
 		self.set_batch_title()
@@ -155,11 +156,29 @@ class PropagationBatch(Document):
 			return None
 		return frappe.db.get_value("Plant Consignment", self.plant_consignment, "form")
 
+	def set_raised_for(self):
+		"""What this batch is for: a plan, a seedling request, or the unit's own
+		initiative. Nothing here caps it -- a batch may do more than it was asked."""
+		if self.docstatus != 0:
+			return
+		if not self.propagation_plan and self.plant_consignment:
+			self.propagation_plan = frappe.db.get_value(
+				"Plant Consignment", self.plant_consignment, "propagation_plan")
+		if self.raised_for == "Propagation Plan" and not self.propagation_plan:
+			from upande_propagation import plan_links
+
+			self.propagation_plan = plan_links.plan_for(
+				self.variety, self.propagation_unit, self.start_date)
+		if not self.raised_for:
+			self.raised_for = ("Seedling Request" if self.seedling_request
+			                   else "Propagation Plan" if self.propagation_plan else "Own")
+
 	def _planned_for(self):
 		"""(farm, crop protocol version) this batch was planned for, where known."""
 		farm = version = None
-		plan = (frappe.db.get_value("Plant Consignment", self.plant_consignment, "propagation_plan")
-		        if self.plant_consignment else None)
+		plan = self.get("propagation_plan") or (
+			frappe.db.get_value("Plant Consignment", self.plant_consignment, "propagation_plan")
+			if self.plant_consignment else None)
 		if plan and frappe.db.exists("Summer Flower Propagation Plan", plan):
 			farm, version = frappe.db.get_value("Summer Flower Propagation Plan", plan,
 			                                    ["farm", "protocol"])

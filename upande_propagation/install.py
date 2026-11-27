@@ -17,6 +17,7 @@ from upande_propagation.patches.v1_0 import (
 	create_propagation_dashboard_page,
 	seed_arrival_defaults,
 	seed_propagation_routes,
+	add_batch_material_request_field,
 	seed_propagation_settings,
 )
 
@@ -38,6 +39,7 @@ def setup():
 	# Warehouse, so creating it afterwards left the default unfillable on a
 	# fresh site and brought the whole migrate down on the site it ran against.
 	add_propagation_unit_fields.execute()
+	add_batch_material_request_field.execute()
 	seed_arrival_defaults.execute()
 	create_propagation_dashboard_page.execute()
 	sync_dashboard()

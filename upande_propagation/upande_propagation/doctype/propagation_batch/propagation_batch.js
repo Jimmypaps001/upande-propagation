@@ -28,6 +28,9 @@ frappe.ui.form.on("Propagation Batch", {
 		});
 
 		frm.set_query("propagation_method", () => ({ filters: { disabled: 0 } }));
+		frm.set_query("propagation_plan", () => ({
+			filters: { variety: frm.doc.variety || "", docstatus: ["<", 2] },
+		}));
 		frm.set_query("propagation_protocol", () => ({
 			filters: { variety: frm.doc.variety || "", status: "Active" },
 		}));
@@ -71,6 +74,9 @@ frappe.ui.form.on("Propagation Batch", {
 				__("Create")
 			);
 		}
+
+		frm.add_custom_button(__("Request Materials"), () => frm.trigger("request_materials"), __("Materials"));
+		frm.add_custom_button(__("Purchase Request"), () => frm.trigger("request_purchase"), __("Materials"));
 
 		frm.add_custom_button(__("Recalculate Totals"), () => {
 			frappe.call({
@@ -118,6 +124,26 @@ frappe.ui.form.on("Propagation Batch", {
 			if (m.route) frm.set_value("propagation_method", m.route);
 			if (m.first_stage) frm.set_value("current_stage", m.first_stage);
 		});
+	},
+
+	request_materials(frm, type) {
+		const go = () => frappe.call({
+			method: "upande_propagation.batch_materials.make_material_request",
+			args: { batch: frm.doc.name, request_type: type || "Material Issue" },
+		}).then((r) => {
+			const doc = frappe.model.sync(r.message)[0];
+			frappe.set_route("Form", doc.doctype, doc.name);
+		});
+		if (frm.is_dirty()) frm.save("Update").then(go);
+		else go();
+	},
+
+	request_purchase(frm) {
+		frm.events.request_materials(frm, "Purchase");
+	},
+
+	raised_for(frm) {
+		if (frm.doc.raised_for !== "Propagation Plan") frm.set_value("propagation_plan", "");
 	},
 
 	plants_wanted(frm) {

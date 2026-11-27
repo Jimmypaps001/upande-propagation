@@ -13,3 +13,4 @@ upande_propagation.patches.v1_0.create_propagation_dashboard_page
 upande_propagation.patches.v1_0.add_propagation_unit_fields
 upande_propagation.patches.v1_0.seed_arrival_defaults
 upande_propagation.patches.v1_0.sync_summer_flower_protocols
+upande_propagation.patches.v1_0.add_batch_material_request_field

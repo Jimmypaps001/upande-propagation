@@ -159,6 +159,16 @@ doc_events = {
 	"Crop Protocol Version": {
 		"on_change": "upande_propagation.summer_flowers.on_version_update",
 	},
+	# A batch's requests and the issues against them keep its materials table.
+	"Material Request": {
+		"on_submit": "upande_propagation.batch_materials.on_request_change",
+		"on_cancel": "upande_propagation.batch_materials.on_request_change",
+		"after_delete": "upande_propagation.batch_materials.on_request_change",
+	},
+	"Stock Entry": {
+		"on_submit": "upande_propagation.batch_materials.on_stock_entry_change",
+		"on_cancel": "upande_propagation.batch_materials.on_stock_entry_change",
+	},
 }
 
 # doc_events = {

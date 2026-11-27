@@ -19,6 +19,8 @@
   "propagation_method",
   "current_stage",
   "section_break_source",
+  "raised_for",
+  "propagation_plan",
   "mother_block",
   "from_batch",
   "seedling_request",
@@ -58,6 +60,8 @@
   "column_break_treatment",
   "rooting_medium",
   "propagation_unit",
+  "section_break_materials",
+  "materials",
   "section_break_costing",
   "material_cost",
   "royalty_cost",
@@ -155,6 +159,20 @@
    "fieldname": "section_break_source",
    "fieldtype": "Section Break",
    "label": "Source & Materials"
+  },
+  {
+   "fieldname": "raised_for",
+   "fieldtype": "Select",
+   "label": "Raised for",
+   "options": "\nPropagation Plan\nSeedling Request\nOwn",
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "propagation_plan",
+   "fieldtype": "Link",
+   "label": "Propagation plan",
+   "options": "Summer Flower Propagation Plan",
+   "depends_on": "eval:doc.raised_for=='Propagation Plan'"
   },
   {
    "fieldname": "mother_block",
@@ -393,6 +411,18 @@
    "allow_on_submit": 1
   },
   {
+   "fieldname": "section_break_materials",
+   "fieldtype": "Section Break",
+   "label": "Materials"
+  },
+  {
+   "fieldname": "materials",
+   "fieldtype": "Table",
+   "label": "Materials",
+   "options": "Propagation Batch Material",
+   "allow_on_submit": 1
+  },
+  {
    "fieldname": "section_break_costing",
    "fieldtype": "Section Break",
    "label": "Costing"
@@ -487,8 +517,19 @@
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "is_submittable": 1,
- "links": [],
- "modified": "2026-11-28 18:00:00.000000",
+ "links": [
+  {
+   "link_doctype": "Material Request",
+   "link_fieldname": "custom_propagation_batch",
+   "group": "Materials"
+  },
+  {
+   "link_doctype": "Propagation Batch",
+   "link_fieldname": "from_batch",
+   "group": "Cuttings"
+  }
+ ],
+ "modified": "2026-11-28 20:00:00.000000",
  "modified_by": "Administrator",
  "module": "Upande Propagation",
  "name": "Propagation Batch",
