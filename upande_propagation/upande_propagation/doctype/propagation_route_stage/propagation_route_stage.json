@@ -48,7 +48,7 @@
   {
    "fieldname": "can_dispatch",
    "fieldtype": "Check",
-   "label": "Can go to the farm",
+   "label": "To farm",
    "in_list_view": 1,
    "columns": 1
   },

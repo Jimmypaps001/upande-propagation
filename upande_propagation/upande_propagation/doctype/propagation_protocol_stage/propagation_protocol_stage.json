@@ -51,14 +51,14 @@
   {
    "fieldname": "can_dispatch",
    "fieldtype": "Check",
-   "label": "Can go to the farm",
+   "label": "To farm",
    "in_list_view": 1,
    "columns": 1
   },
   {
    "fieldname": "plants_per_sqm",
    "fieldtype": "Float",
-   "label": "Plants per m2",
+   "label": "Per m2",
    "in_list_view": 1,
    "columns": 1
   },
@@ -73,7 +73,7 @@
   {
    "fieldname": "start_week",
    "fieldtype": "Int",
-   "label": "Starts in week",
+   "label": "From wk",
    "read_only": 1,
    "in_list_view": 1,
    "columns": 1
@@ -81,7 +81,7 @@
   {
    "fieldname": "plants_left_pct",
    "fieldtype": "Percent",
-   "label": "Plants left",
+   "label": "Left",
    "read_only": 1
   }
  ],

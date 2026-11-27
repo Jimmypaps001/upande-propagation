@@ -47,6 +47,7 @@ class PropagationBatch(Document):
 		self.set_raised_for()
 		self.set_method()
 		self.set_material_needed()
+		self.fill_materials()
 		self.set_batch_title()
 		self.validate_sources()
 		self.validate_quantities()
@@ -221,6 +222,25 @@ class PropagationBatch(Document):
 		self.stems_needed = need["stems"]
 		if self.docstatus == 0:
 			self.total_cuttings_planned = need["put_in"]
+
+	def fill_materials(self):
+		"""The protocol's inputs, scaled to the plants this batch puts in.
+
+		A row already requested keeps its quantity; anything added by hand stays."""
+		if self.docstatus != 0:
+			return
+		if self.propagation_protocol:
+			self.bom = frappe.db.get_value("Propagation Protocol", self.propagation_protocol, "bom")
+		for need in pm.inputs_for(self.bom, self.total_cuttings_planned):
+			row = next((r for r in self.get("materials") or [] if r.item_code == need["item_code"]), None)
+			if row:
+				if not flt(row.requested_qty):
+					row.qty = need["qty"]
+				row.warehouse = row.warehouse or need["warehouse"]
+			else:
+				self.append("materials", {"item_code": need["item_code"], "item_name": need["item_name"],
+				                          "uom": need["uom"], "qty": need["qty"],
+				                          "warehouse": need["warehouse"] or self.propagation_unit})
 
 	def set_variety_name(self):
 		if self.variety and not self.variety_name:

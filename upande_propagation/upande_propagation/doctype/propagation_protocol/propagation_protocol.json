@@ -20,8 +20,6 @@
   "source_way",
   "section_stages",
   "stages",
-  "section_lifts",
-  "lifts",
   "section_expected",
   "total_weeks",
   "survival_pct",
@@ -31,12 +29,18 @@
   "grade_b_pct",
   "cull_pct",
   "section_inputs",
+  "bom",
   "rootstock_variety",
   "rooting_hormone",
   "hormone_concentration",
   "column_break_3",
   "rooting_medium",
-  "cost_per_plant"
+  "cost_per_plant",
+  "section_order",
+  "order_for",
+  "order_html",
+  "section_lifts",
+  "lifts"
  ],
  "fields": [
   {
@@ -61,7 +65,8 @@
    "fieldtype": "Data",
    "label": "Variety name",
    "fetch_from": "variety.item_name",
-   "read_only": 1
+   "read_only": 1,
+   "hidden": 1
   },
   {
    "fieldname": "crop_type",
@@ -111,7 +116,8 @@
    "fieldtype": "Data",
    "label": "Arrives as",
    "fetch_from": "route.arrives_as",
-   "read_only": 1
+   "read_only": 1,
+   "depends_on": "eval:doc.arrives_as"
   },
   {
    "fieldname": "needs_rootstock",
@@ -124,13 +130,15 @@
    "fieldname": "source_version",
    "fieldtype": "Data",
    "label": "From crop protocol version",
-   "read_only": 1
+   "read_only": 1,
+   "depends_on": "eval:doc.source_version"
   },
   {
    "fieldname": "source_way",
    "fieldtype": "Data",
    "label": "Way in",
-   "read_only": 1
+   "read_only": 1,
+   "depends_on": "eval:doc.source_way"
   },
   {
    "fieldname": "section_stages",
@@ -143,18 +151,6 @@
    "label": "Stages",
    "options": "Propagation Protocol Stage",
    "reqd": 1
-  },
-  {
-   "fieldname": "section_lifts",
-   "fieldtype": "Section Break",
-   "label": "Lifts",
-   "collapsible": 1
-  },
-  {
-   "fieldname": "lifts",
-   "fieldtype": "Table",
-   "label": "Lifts",
-   "options": "Propagation Protocol Lift"
   },
   {
    "fieldname": "section_expected",
@@ -204,6 +200,12 @@
    "label": "Inputs"
   },
   {
+   "fieldname": "bom",
+   "fieldtype": "Link",
+   "label": "Inputs (BOM)",
+   "options": "BOM"
+  },
+  {
    "fieldname": "rootstock_variety",
    "fieldtype": "Link",
    "label": "Rootstock",
@@ -236,11 +238,39 @@
    "fieldname": "cost_per_plant",
    "fieldtype": "Currency",
    "label": "Cost per plant"
+  },
+  {
+   "fieldname": "section_order",
+   "fieldtype": "Section Break",
+   "label": "What to order"
+  },
+  {
+   "fieldname": "order_for",
+   "fieldtype": "Int",
+   "label": "Plants wanted",
+   "default": "1000"
+  },
+  {
+   "fieldname": "order_html",
+   "fieldtype": "HTML",
+   "label": "What to order"
+  },
+  {
+   "fieldname": "section_lifts",
+   "fieldtype": "Section Break",
+   "label": "Lifts",
+   "collapsible": 1
+  },
+  {
+   "fieldname": "lifts",
+   "fieldtype": "Table",
+   "label": "Lifts",
+   "options": "Propagation Protocol Lift"
   }
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-11-28 15:00:00.000000",
+ "modified": "2026-11-29 09:00:00.000000",
  "modified_by": "Administrator",
  "module": "Upande Propagation",
  "name": "Propagation Protocol",

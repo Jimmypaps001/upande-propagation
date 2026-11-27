@@ -8,109 +8,80 @@
  "editable_grid": 1,
  "engine": "InnoDB",
  "field_order": [
-  "batch_title",
-  "iso_week",
-  "iso_year",
   "start_date",
-  "column_break_1",
   "variety",
-  "variety_name",
+  "rootstock_variety",
   "propagation_protocol",
   "propagation_method",
+  "cb_main",
   "current_stage",
-  "section_break_source",
+  "propagation_unit",
+  "company",
+  "section_for",
   "raised_for",
   "propagation_plan",
-  "mother_block",
-  "from_batch",
   "seedling_request",
+  "cb_for",
   "plant_consignment",
-  "consignment_code",
-  "column_break_source",
-  "bom",
-  "material_request",
-  "section_break_grafting",
-  "rootstock_variety",
-  "grafting_success_count",
-  "column_break_grafting",
-  "grafting_failure_count",
-  "grafting_success_rate",
-  "section_break_quantities",
+  "from_batch",
+  "section_qty",
   "plants_wanted",
   "stems_needed",
   "total_cuttings_planned",
+  "cb_qty",
   "total_cuttings_actual",
   "total_cuttings_received",
-  "column_break_qty",
-  "total_mortality",
   "total_refilled",
   "total_stems_cut",
+  "total_mortality",
+  "cb_qty2",
   "total_survived",
   "available_to_dispatch",
   "total_dispatched",
-  "section_break_rates",
   "success_rate",
-  "grade_a_count",
-  "column_break_rates",
-  "grade_b_count",
-  "cull_count",
-  "section_break_treatment",
-  "rooting_hormone",
-  "hormone_concentration",
-  "column_break_treatment",
-  "rooting_medium",
-  "propagation_unit",
-  "section_break_materials",
+  "tab_materials",
+  "bom",
   "materials",
-  "section_break_costing",
+  "section_cost",
   "material_cost",
   "royalty_cost",
   "labour_cost",
-  "column_break_costing",
+  "cb_cost",
   "total_cost",
   "cost_per_surviving_seedling",
   "cost_per_dispatched_seedling",
-  "section_break_stages",
+  "tab_stages",
   "stages",
-  "section_break_notes",
-  "company",
+  "section_grading",
+  "grade_a_count",
+  "grade_b_count",
+  "cull_count",
+  "cb_grade",
+  "grafting_success_count",
+  "grafting_failure_count",
+  "grafting_success_rate",
+  "tab_more",
+  "mother_block",
+  "rooting_hormone",
+  "hormone_concentration",
+  "rooting_medium",
+  "cb_more",
   "notes",
+  "batch_title",
+  "iso_week",
+  "iso_year",
+  "variety_name",
+  "consignment_code",
+  "material_request",
   "amended_from"
  ],
  "fields": [
   {
-   "allow_on_submit": 1,
-   "fieldname": "batch_title",
-   "fieldtype": "Data",
-   "hidden": 1,
-   "label": "Batch Title",
-   "read_only": 1
-  },
-  {
-   "fieldname": "iso_week",
-   "fieldtype": "Int",
-   "in_list_view": 1,
-   "label": "ISO Week",
-   "read_only": 1,
-   "reqd": 0
-  },
-  {
-   "fieldname": "iso_year",
-   "fieldtype": "Int",
-   "in_list_view": 1,
-   "label": "ISO Year",
-   "read_only": 1,
-   "reqd": 0
-  },
-  {
    "fieldname": "start_date",
    "fieldtype": "Date",
    "label": "Start Date",
-   "reqd": 1
-  },
-  {
-   "fieldname": "column_break_1",
-   "fieldtype": "Column Break"
+   "reqd": 1,
+   "default": "Today"
   },
   {
    "fieldname": "variety",
@@ -122,11 +93,10 @@
    "reqd": 1
   },
   {
-   "fetch_from": "variety.item_name",
-   "fieldname": "variety_name",
-   "fieldtype": "Data",
-   "label": "Variety Name",
-   "read_only": 1
+   "fieldname": "rootstock_variety",
+   "fieldtype": "Link",
+   "label": "Rootstock",
+   "options": "Item"
   },
   {
    "fieldname": "propagation_protocol",
@@ -145,6 +115,10 @@
    "reqd": 0
   },
   {
+   "fieldname": "cb_main",
+   "fieldtype": "Column Break"
+  },
+  {
    "allow_on_submit": 1,
    "fieldname": "current_stage",
    "fieldtype": "Link",
@@ -153,12 +127,27 @@
    "label": "Current Stage",
    "options": "Propagation Stage",
    "read_only": 1,
+   "reqd": 1,
+   "depends_on": "eval:doc.current_stage"
+  },
+  {
+   "fieldname": "propagation_unit",
+   "fieldtype": "Link",
+   "label": "Propagation Unit",
+   "options": "Warehouse",
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "company",
+   "fieldtype": "Link",
+   "label": "Company",
+   "options": "Company",
    "reqd": 1
   },
   {
-   "fieldname": "section_break_source",
+   "fieldname": "section_for",
    "fieldtype": "Section Break",
-   "label": "Source & Materials"
+   "label": "For"
   },
   {
    "fieldname": "raised_for",
@@ -175,23 +164,15 @@
    "depends_on": "eval:doc.raised_for=='Propagation Plan'"
   },
   {
-   "fieldname": "mother_block",
-   "fieldtype": "Link",
-   "label": "Mother Block",
-   "options": "Mother Block"
-  },
-  {
-   "fieldname": "from_batch",
-   "fieldtype": "Link",
-   "label": "Cut from",
-   "options": "Propagation Batch",
-   "read_only": 1
-  },
-  {
    "fieldname": "seedling_request",
    "fieldtype": "Link",
    "label": "Seedling Request",
-   "options": "Seedling Request"
+   "options": "Seedling Request",
+   "depends_on": "eval:doc.raised_for=='Seedling Request' || doc.seedling_request"
+  },
+  {
+   "fieldname": "cb_for",
+   "fieldtype": "Column Break"
   },
   {
    "fieldname": "plant_consignment",
@@ -200,67 +181,17 @@
    "options": "Plant Consignment"
   },
   {
-   "fieldname": "consignment_code",
-   "fieldtype": "Data",
-   "label": "Consignment",
+   "fieldname": "from_batch",
+   "fieldtype": "Link",
+   "label": "Cut from",
+   "options": "Propagation Batch",
    "read_only": 1,
-   "fetch_from": "plant_consignment.consignment"
+   "depends_on": "eval:doc.from_batch"
   },
   {
-   "fieldname": "column_break_source",
-   "fieldtype": "Column Break"
-  },
-  {
-   "fieldname": "bom",
-   "fieldtype": "Link",
-   "label": "BOM",
-   "options": "BOM"
-  },
-  {
-   "fieldname": "material_request",
-   "fieldtype": "Link",
-   "label": "Material Request",
-   "options": "Material Request"
-  },
-  {
-   "depends_on": "eval:doc.propagation_method && doc.propagation_method != 'Own-root Cutting'",
-   "fieldname": "section_break_grafting",
+   "fieldname": "section_qty",
    "fieldtype": "Section Break",
-   "label": "Grafting Details"
-  },
-  {
-   "fieldname": "rootstock_variety",
-   "fieldtype": "Link",
-   "label": "Rootstock Variety",
-   "options": "Item"
-  },
-  {
-   "allow_on_submit": 1,
-   "fieldname": "grafting_success_count",
-   "fieldtype": "Int",
-   "label": "Grafting Success Count"
-  },
-  {
-   "fieldname": "column_break_grafting",
-   "fieldtype": "Column Break"
-  },
-  {
-   "allow_on_submit": 1,
-   "fieldname": "grafting_failure_count",
-   "fieldtype": "Int",
-   "label": "Grafting Failure Count"
-  },
-  {
-   "allow_on_submit": 1,
-   "fieldname": "grafting_success_rate",
-   "fieldtype": "Percent",
-   "label": "Grafting Success Rate %",
-   "read_only": 1
-  },
-  {
-   "fieldname": "section_break_quantities",
-   "fieldtype": "Section Break",
-   "label": "Quantities & Mortality"
+   "label": "Quantities"
   },
   {
    "fieldname": "plants_wanted",
@@ -272,7 +203,8 @@
    "fieldname": "stems_needed",
    "fieldtype": "Int",
    "label": "Stems needed",
-   "read_only": 1
+   "read_only": 1,
+   "depends_on": "eval:doc.stems_needed"
   },
   {
    "fieldname": "total_cuttings_planned",
@@ -281,23 +213,39 @@
    "reqd": 1
   },
   {
+   "fieldname": "cb_qty",
+   "fieldtype": "Column Break"
+  },
+  {
    "allow_on_submit": 1,
    "default": "0",
    "fieldname": "total_cuttings_actual",
    "fieldtype": "Int",
    "label": "Put in",
-   "read_only": 1
+   "read_only": 1,
+   "depends_on": "eval:doc.docstatus==1"
   },
   {
    "allow_on_submit": 1,
    "fieldname": "total_cuttings_received",
    "fieldtype": "Int",
    "label": "Received",
-   "read_only": 1
+   "read_only": 1,
+   "depends_on": "eval:doc.docstatus==1 && doc.total_cuttings_received"
   },
   {
-   "fieldname": "column_break_qty",
-   "fieldtype": "Column Break"
+   "fieldname": "total_refilled",
+   "fieldtype": "Int",
+   "label": "Refilled",
+   "read_only": 1,
+   "depends_on": "eval:doc.total_refilled"
+  },
+  {
+   "fieldname": "total_stems_cut",
+   "fieldtype": "Int",
+   "label": "Stems cut",
+   "read_only": 1,
+   "depends_on": "eval:doc.total_stems_cut"
   },
   {
    "allow_on_submit": 1,
@@ -305,19 +253,12 @@
    "fieldname": "total_mortality",
    "fieldtype": "Int",
    "label": "Died",
-   "read_only": 1
+   "read_only": 1,
+   "depends_on": "eval:doc.docstatus==1"
   },
   {
-   "fieldname": "total_refilled",
-   "fieldtype": "Int",
-   "label": "Refilled",
-   "read_only": 1
-  },
-  {
-   "fieldname": "total_stems_cut",
-   "fieldtype": "Int",
-   "label": "Stems cut",
-   "read_only": 1
+   "fieldname": "cb_qty2",
+   "fieldtype": "Column Break"
   },
   {
    "allow_on_submit": 1,
@@ -325,7 +266,8 @@
    "fieldname": "total_survived",
    "fieldtype": "Int",
    "label": "Standing",
-   "read_only": 1
+   "read_only": 1,
+   "depends_on": "eval:doc.docstatus==1"
   },
   {
    "allow_on_submit": 1,
@@ -333,7 +275,8 @@
    "fieldname": "available_to_dispatch",
    "fieldtype": "Int",
    "label": "Available to Dispatch",
-   "read_only": 1
+   "read_only": 1,
+   "depends_on": "eval:doc.docstatus==1"
   },
   {
    "allow_on_submit": 1,
@@ -341,79 +284,28 @@
    "fieldname": "total_dispatched",
    "fieldtype": "Int",
    "label": "Total Dispatched",
-   "read_only": 1
-  },
-  {
-   "fieldname": "section_break_rates",
-   "fieldtype": "Section Break",
-   "label": "Rates & Quality"
+   "read_only": 1,
+   "depends_on": "eval:doc.docstatus==1"
   },
   {
    "allow_on_submit": 1,
    "fieldname": "success_rate",
    "fieldtype": "Percent",
    "label": "Success Rate %",
-   "read_only": 1
+   "read_only": 1,
+   "depends_on": "eval:doc.docstatus==1"
   },
   {
-   "allow_on_submit": 1,
-   "fieldname": "grade_a_count",
-   "fieldtype": "Int",
-   "label": "Grade A Count"
-  },
-  {
-   "fieldname": "column_break_rates",
-   "fieldtype": "Column Break"
-  },
-  {
-   "allow_on_submit": 1,
-   "fieldname": "grade_b_count",
-   "fieldtype": "Int",
-   "label": "Grade B Count"
-  },
-  {
-   "allow_on_submit": 1,
-   "fieldname": "cull_count",
-   "fieldtype": "Int",
-   "label": "Culls Count"
-  },
-  {
-   "collapsible": 1,
-   "fieldname": "section_break_treatment",
-   "fieldtype": "Section Break",
-   "label": "Treatment & Environment"
-  },
-  {
-   "fieldname": "rooting_hormone",
-   "fieldtype": "Link",
-   "label": "Rooting Hormone",
-   "options": "Item"
-  },
-  {
-   "fieldname": "hormone_concentration",
-   "fieldtype": "Data",
-   "label": "Hormone Concentration"
-  },
-  {
-   "fieldname": "column_break_treatment",
-   "fieldtype": "Column Break"
-  },
-  {
-   "fieldname": "rooting_medium",
-   "fieldtype": "Data",
-   "label": "Rooting Medium"
-  },
-  {
-   "fieldname": "propagation_unit",
-   "fieldtype": "Link",
-   "label": "Propagation Unit",
-   "options": "Warehouse",
-   "allow_on_submit": 1
-  },
-  {
-   "fieldname": "section_break_materials",
-   "fieldtype": "Section Break",
+   "fieldname": "tab_materials",
+   "fieldtype": "Tab Break",
    "label": "Materials"
+  },
+  {
+   "fieldname": "bom",
+   "fieldtype": "Link",
+   "label": "Inputs (BOM)",
+   "options": "BOM",
+   "read_only": 1
   },
   {
    "fieldname": "materials",
@@ -423,9 +315,9 @@
    "allow_on_submit": 1
   },
   {
-   "fieldname": "section_break_costing",
+   "fieldname": "section_cost",
    "fieldtype": "Section Break",
-   "label": "Costing"
+   "label": "Cost"
   },
   {
    "allow_on_submit": 1,
@@ -448,7 +340,7 @@
    "label": "Labour Cost"
   },
   {
-   "fieldname": "column_break_costing",
+   "fieldname": "cb_cost",
    "fieldtype": "Column Break"
   },
   {
@@ -473,9 +365,9 @@
    "read_only": 1
   },
   {
-   "fieldname": "section_break_stages",
-   "fieldtype": "Section Break",
-   "label": "Stage History"
+   "fieldname": "tab_stages",
+   "fieldtype": "Tab Break",
+   "label": "Stages"
   },
   {
    "allow_on_submit": 1,
@@ -485,23 +377,143 @@
    "options": "Propagation Batch Stage"
   },
   {
-   "collapsible": 1,
-   "fieldname": "section_break_notes",
+   "fieldname": "section_grading",
    "fieldtype": "Section Break",
-   "label": "Notes"
+   "depends_on": "eval:doc.docstatus==1",
+   "label": "Grading"
   },
   {
-   "fieldname": "company",
+   "allow_on_submit": 1,
+   "fieldname": "grade_a_count",
+   "fieldtype": "Int",
+   "label": "Grade A Count",
+   "depends_on": "eval:doc.docstatus==1"
+  },
+  {
+   "allow_on_submit": 1,
+   "fieldname": "grade_b_count",
+   "fieldtype": "Int",
+   "label": "Grade B Count",
+   "depends_on": "eval:doc.docstatus==1"
+  },
+  {
+   "allow_on_submit": 1,
+   "fieldname": "cull_count",
+   "fieldtype": "Int",
+   "label": "Culls Count",
+   "depends_on": "eval:doc.docstatus==1"
+  },
+  {
+   "fieldname": "cb_grade",
+   "fieldtype": "Column Break"
+  },
+  {
+   "allow_on_submit": 1,
+   "fieldname": "grafting_success_count",
+   "fieldtype": "Int",
+   "label": "Grafting Success Count",
+   "depends_on": "eval:doc.rootstock_variety && doc.docstatus==1"
+  },
+  {
+   "allow_on_submit": 1,
+   "fieldname": "grafting_failure_count",
+   "fieldtype": "Int",
+   "label": "Grafting Failure Count",
+   "depends_on": "eval:doc.rootstock_variety && doc.docstatus==1"
+  },
+  {
+   "allow_on_submit": 1,
+   "fieldname": "grafting_success_rate",
+   "fieldtype": "Percent",
+   "label": "Grafting Success Rate %",
+   "read_only": 1,
+   "depends_on": "eval:doc.rootstock_variety && doc.docstatus==1"
+  },
+  {
+   "fieldname": "tab_more",
+   "fieldtype": "Tab Break",
+   "label": "More"
+  },
+  {
+   "fieldname": "mother_block",
    "fieldtype": "Link",
-   "label": "Company",
-   "options": "Company",
-   "reqd": 1
+   "label": "Mother Block",
+   "options": "Mother Block"
+  },
+  {
+   "fieldname": "rooting_hormone",
+   "fieldtype": "Link",
+   "label": "Rooting Hormone",
+   "options": "Item"
+  },
+  {
+   "fieldname": "hormone_concentration",
+   "fieldtype": "Data",
+   "label": "Hormone Concentration"
+  },
+  {
+   "fieldname": "rooting_medium",
+   "fieldtype": "Data",
+   "label": "Rooting Medium"
+  },
+  {
+   "fieldname": "cb_more",
+   "fieldtype": "Column Break"
   },
   {
    "allow_on_submit": 1,
    "fieldname": "notes",
    "fieldtype": "Text",
    "label": "Notes"
+  },
+  {
+   "allow_on_submit": 1,
+   "fieldname": "batch_title",
+   "fieldtype": "Data",
+   "hidden": 1,
+   "label": "Batch Title",
+   "read_only": 1
+  },
+  {
+   "fieldname": "iso_week",
+   "fieldtype": "Int",
+   "in_list_view": 1,
+   "label": "ISO Week",
+   "read_only": 1,
+   "reqd": 0,
+   "hidden": 1
+  },
+  {
+   "fieldname": "iso_year",
+   "fieldtype": "Int",
+   "in_list_view": 1,
+   "label": "ISO Year",
+   "read_only": 1,
+   "reqd": 0,
+   "hidden": 1
+  },
+  {
+   "fetch_from": "variety.item_name",
+   "fieldname": "variety_name",
+   "fieldtype": "Data",
+   "label": "Variety Name",
+   "read_only": 1,
+   "hidden": 1
+  },
+  {
+   "fieldname": "consignment_code",
+   "fieldtype": "Data",
+   "label": "Consignment",
+   "read_only": 1,
+   "fetch_from": "plant_consignment.consignment",
+   "hidden": 1
+  },
+  {
+   "fieldname": "material_request",
+   "fieldtype": "Link",
+   "label": "Material Request",
+   "options": "Material Request",
+   "hidden": 1
   },
   {
    "fieldname": "amended_from",
@@ -529,7 +541,7 @@
    "group": "Cuttings"
   }
  ],
- "modified": "2026-11-28 20:00:00.000000",
+ "modified": "2026-11-29 09:00:00.000000",
  "modified_by": "Administrator",
  "module": "Upande Propagation",
  "name": "Propagation Batch",

@@ -342,6 +342,36 @@ def material_for(plan, plants):
 	return out
 
 
+def inputs_for(bom, put_in):
+	"""A BOM's items for this many plants put in. The BOM's quantity is the
+	number of plants its items are for."""
+	put_in = flt(put_in)
+	if not bom or put_in <= 0 or not frappe.db.exists("BOM", bom):
+		return []
+	b = frappe.get_cached_doc("BOM", bom)
+	per = flt(b.quantity) or 1.0
+	out = []
+	for i in b.items:
+		qty = flt(i.stock_qty or i.qty) * put_in / per
+		uom = i.stock_uom or i.uom
+		# Trays, pots, plantlets: a whole-number unit is ordered whole.
+		whole = cint(frappe.get_cached_value("UOM", uom, "must_be_whole_number")) if uom else 0
+		qty = math.ceil(qty - 1e-9) if whole else math.ceil(qty * 1000) / 1000.0
+		out.append({"item_code": i.item_code, "item_name": i.item_name,
+		            "uom": uom, "qty": qty,
+		            "warehouse": i.get("source_warehouse") or b.get("default_source_warehouse")})
+	return out
+
+
+@frappe.whitelist()
+def what_to_order(protocol, plants):
+	"""From a protocol: what goes in, the stems, and every input, for this many plants."""
+	frappe.has_permission(PROTOCOL, "read", throw=True)
+	need = material_for(protocol, plants)
+	bom = frappe.db.get_value(PROTOCOL, protocol, "bom")
+	return dict(need, plants=cint(plants), bom=bom, inputs=inputs_for(bom, need["put_in"]))
+
+
 @frappe.whitelist()
 def material_needed(plan, plants):
 	frappe.has_permission("Propagation Batch", "read", throw=True)

@@ -161,8 +161,13 @@ frappe.ui.form.on("Propagation Batch", {
 
 	propagation_protocol(frm) {
 		if (frm.doc.docstatus !== 0 || !frm.doc.propagation_protocol) return;
-		frappe.db.get_value("Propagation Protocol", frm.doc.propagation_protocol, "route").then((r) => {
-			if (r.message && r.message.route) frm.set_value("propagation_method", r.message.route);
+		frappe.db.get_value("Propagation Protocol", frm.doc.propagation_protocol,
+			["route", "rootstock_variety", "rooting_hormone", "hormone_concentration", "rooting_medium"]).then((r) => {
+			const p = r.message || {};
+			if (p.route) frm.set_value("propagation_method", p.route);
+			["rootstock_variety", "rooting_hormone", "hormone_concentration", "rooting_medium"].forEach((f) => {
+				if (p[f] && !frm.doc[f]) frm.set_value(f, p[f]);
+			});
 		});
 	},
 

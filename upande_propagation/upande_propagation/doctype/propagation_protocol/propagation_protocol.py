@@ -30,6 +30,10 @@ class PropagationProtocol(Document):
 		if grades > 100.001:
 			frappe.throw(_("Grade A, Grade B and Cull add up to {0}%, more than 100%.").format(
 				flt(grades, 1)))
+		if self.bom:
+			ok = frappe.db.get_value("BOM", self.bom, ["docstatus", "is_active"], as_dict=True)
+			if not ok or ok.docstatus != 1 or not ok.is_active:
+				frappe.throw(_("{0} is not a submitted, active BOM.").format(frappe.bold(self.bom)))
 		if self.status == "Active" and not self.effective_from:
 			self.effective_from = today()
 
