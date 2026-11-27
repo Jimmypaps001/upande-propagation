@@ -202,7 +202,9 @@ def _verdict(doc, activity, here, form, version, stages, steps, spec, on_date,
 			        activity, doc.get("propagation_method") or method),
 		        "next_allowed_on": None}
 	target = pm.activity_stage(activity, method)
-	if target and here >= 0 and pm.stage_index(target, method) > here:
+	# The count of the next stage is how plants are moved into it, so that one
+	# is allowed and moves the batch on; anything further is running ahead.
+	if target and here >= 0 and pm.stage_index(target, method) > here + 1:
 		return {"allowed": False,
 		        "reason": _("{0} belongs to {1}. This batch is at {2} -- move it "
 		                    "forward first.").format(activity, target,

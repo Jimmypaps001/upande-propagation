@@ -10,13 +10,18 @@
   "variety_name",
   "crop_type",
   "route",
+  "farm",
   "column_break_1",
   "status",
   "effective_from",
   "arrives_as",
   "needs_rootstock",
+  "source_version",
+  "source_way",
   "section_stages",
   "stages",
+  "section_lifts",
+  "lifts",
   "section_expected",
   "total_weeks",
   "survival_pct",
@@ -75,6 +80,13 @@
    "in_list_view": 1
   },
   {
+   "fieldname": "farm",
+   "fieldtype": "Link",
+   "label": "Farm",
+   "options": "Farm",
+   "in_standard_filter": 1
+  },
+  {
    "fieldname": "column_break_1",
    "fieldtype": "Column Break",
    "label": ""
@@ -108,6 +120,18 @@
    "read_only": 1
   },
   {
+   "fieldname": "source_version",
+   "fieldtype": "Data",
+   "label": "From crop protocol version",
+   "read_only": 1
+  },
+  {
+   "fieldname": "source_way",
+   "fieldtype": "Data",
+   "label": "Way in",
+   "read_only": 1
+  },
+  {
    "fieldname": "section_stages",
    "fieldtype": "Section Break",
    "label": "Stages"
@@ -118,6 +142,18 @@
    "label": "Stages",
    "options": "Propagation Protocol Stage",
    "reqd": 1
+  },
+  {
+   "fieldname": "section_lifts",
+   "fieldtype": "Section Break",
+   "label": "Lifts",
+   "collapsible": 1
+  },
+  {
+   "fieldname": "lifts",
+   "fieldtype": "Table",
+   "label": "Lifts",
+   "options": "Propagation Protocol Lift"
   },
   {
    "fieldname": "section_expected",
@@ -198,7 +234,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-11-28 09:00:00.000000",
+ "modified": "2026-11-28 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Upande Propagation",
  "name": "Propagation Protocol",

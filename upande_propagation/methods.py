@@ -106,9 +106,9 @@ def expected_days(plan=None):
 		            if r.stage and cint(r.expected_days)})
 	except frappe.DoesNotExistError:
 		pass
+	# A protocol or route says how long each of its stages takes, 0 included.
 	for r in _rows(plan):
-		if cint(r.weeks):
-			out[r.stage] = cint(r.weeks) * 7
+		out[r.stage] = cint(r.weeks) * 7
 	return out
 
 
@@ -163,15 +163,26 @@ def needs_rootstock(route):
 
 
 # --------------------------------------------------------------- choosing
-def protocol_for(variety, arrives_as=None, on_date=None):
-	"""The active protocol for a variety, preferring one made for how it arrived."""
+def protocol_for(variety, arrives_as=None, on_date=None, farm=None, version=None):
+	"""The active protocol for a variety.
+
+	One made from the crop protocol version the material was planned on comes
+	first, then one for the farm, then one for any farm; within those, one made
+	for how the material arrived.
+	"""
 	if not variety or not frappe.db.table_exists(PROTOCOL):
 		return None
 	rows = frappe.get_all(PROTOCOL, filters={"variety": variety, "status": "Active"},
-	                      fields=["name", "arrives_as", "effective_from"],
+	                      fields=["name", "arrives_as", "effective_from", "farm", "source_version"],
 	                      order_by="effective_from desc, modified desc")
 	on = getdate(on_date or today())
 	rows = [r for r in rows if not r.effective_from or getdate(r.effective_from) <= on] or rows
+	for narrow in ((lambda r: version and r.source_version == version),
+	               (lambda r: farm and r.farm == farm),
+	               (lambda r: not r.farm)):
+		if any(narrow(r) for r in rows):
+			rows = [r for r in rows if narrow(r)]
+			break
 	if arrives_as:
 		exact = [r for r in rows if r.arrives_as == arrives_as]
 		if exact:
@@ -222,9 +233,9 @@ def first_stage(plan=None, arrives_as=None):
 	return next((s for s in seq if s in wanted), seq[0])
 
 
-def choose(variety, arrives_as=None, on_date=None):
+def choose(variety, arrives_as=None, on_date=None, farm=None, version=None):
 	"""(protocol, route) a new batch of this variety follows."""
-	protocol = protocol_for(variety, arrives_as, on_date)
+	protocol = protocol_for(variety, arrives_as, on_date, farm, version)
 	if protocol:
 		return protocol, frappe.db.get_value(PROTOCOL, protocol, "route")
 	return None, route_for(None, arrives_as)
@@ -260,7 +271,8 @@ def check_stage_rows(doc):
 		if flt(r.loss_pct) < 0 or flt(r.loss_pct) > 100:
 			frappe.throw(_("Row {0}: loss must be between 0 and 100%.").format(r.idx))
 		new = not (r.name and frappe.db.exists(r.doctype, r.name))
-		if new:
+		# Rows written from a crop protocol carry its own figures, zeros included.
+		if new and not doc.flags.keep_weeks:
 			stage = frappe.get_cached_doc("Propagation Stage", r.stage)
 			if not cint(r.weeks):
 				r.weeks = cint(stage.default_weeks)

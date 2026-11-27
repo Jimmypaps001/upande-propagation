@@ -70,7 +70,7 @@ ROUTES = [
 		("Hardening", "Hardening Count"),
 		("Ready for Dispatch", "Dispatch Count"),
 	]),
-	("Seed Raised", "", "", 0, 0, [
+	("Raised from Seed", "", "", 0, 0, [
 		("Sowing", "Sowing"),
 		("Germination", "Germination Count"),
 		("Nursery", "Nursery Count"),

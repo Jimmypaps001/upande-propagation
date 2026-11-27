@@ -153,6 +153,14 @@ after_migrate = "upande_propagation.install.after_migrate"
 # ---------------
 # Hook on document methods and events
 
+# Summer-flower crop protocol versions make their propagation protocols.
+# Harmless where summer flowers is not installed: the doctype never saves.
+doc_events = {
+	"Crop Protocol Version": {
+		"on_change": "upande_propagation.summer_flowers.on_version_update",
+	},
+}
+
 # doc_events = {
 # 	"*": {
 # 		"on_update": "method",

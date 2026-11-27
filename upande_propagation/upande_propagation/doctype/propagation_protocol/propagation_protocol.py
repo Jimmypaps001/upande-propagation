@@ -55,8 +55,9 @@ class PropagationProtocol(Document):
 	def on_update(self):
 		frappe.clear_document_cache("Propagation Protocol", self.name)
 		if self.status == "Active":
-			# One active protocol per variety and route.
+			# One active protocol per variety, route and farm.
 			for other in frappe.get_all("Propagation Protocol", filters={
 					"variety": self.variety, "route": self.route, "status": "Active",
+					"farm": self.farm or ["is", "not set"],
 					"name": ["!=", self.name]}, pluck="name"):
 				frappe.db.set_value("Propagation Protocol", other, "status", "Retired")

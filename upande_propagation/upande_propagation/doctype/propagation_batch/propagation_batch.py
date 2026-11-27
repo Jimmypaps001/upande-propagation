@@ -154,13 +154,26 @@ class PropagationBatch(Document):
 			return None
 		return frappe.db.get_value("Plant Consignment", self.plant_consignment, "form")
 
+	def _planned_for(self):
+		"""(farm, crop protocol version) this batch was planned for, where known."""
+		farm = version = None
+		plan = (frappe.db.get_value("Plant Consignment", self.plant_consignment, "propagation_plan")
+		        if self.plant_consignment else None)
+		if plan and frappe.db.exists("Summer Flower Propagation Plan", plan):
+			farm, version = frappe.db.get_value("Summer Flower Propagation Plan", plan,
+			                                    ["farm", "protocol"])
+		if not farm and self.seedling_request:
+			farm = frappe.db.get_value("Seedling Request", self.seedling_request, "farm")
+		return farm, version
+
 	def set_method(self):
 		"""The method this batch follows, and where on it the batch starts."""
 		form = self._arrived_as()
 		if self.docstatus == 0:
 			if not self.propagation_protocol and not self.propagation_method:
+				farm, version = self._planned_for()
 				self.propagation_protocol, self.propagation_method = pm.choose(
-					self.variety, form, self.start_date)
+					self.variety, form, self.start_date, farm, version)
 			if self.propagation_protocol:
 				p = frappe.db.get_value(
 					"Propagation Protocol", self.propagation_protocol,
