@@ -165,3 +165,14 @@ def execute():
 			"is_default": default, "needs_rootstock": grafted,
 			"stages": [{"stage": s, "count_activity": a} for s, a in ladder],
 		}).insert(ignore_permissions=True)
+
+	# What each route's forms show, worked out from its stages.
+	for name in frappe.get_all("Propagation Route", pluck="name"):
+		route = frappe.get_doc("Propagation Route", name)
+		route.set_flags()
+		route.db_update()
+		frappe.db.sql("""update `tabPropagation Protocol` set from_stems=%s, has_rooting=%s
+			where route=%s""", (route.from_stems, route.has_rooting, name))
+		frappe.db.sql("""update `tabPropagation Batch` set from_stems=%s, has_rooting=%s,
+			needs_rootstock=%s where propagation_method=%s""",
+		              (route.from_stems, route.has_rooting, route.needs_rootstock, name))

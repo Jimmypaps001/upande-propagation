@@ -21,6 +21,12 @@ class PropagationProtocol(Document):
 			frappe.throw(_("{0} is a route for {1}, not {2}.").format(
 				frappe.bold(self.route), frappe.bold(route.crop_type), frappe.bold(self.crop_type)))
 		self.needs_rootstock = cint(route.needs_rootstock)
+		self.from_stems = cint(route.get("from_stems"))
+		self.has_rooting = cint(route.get("has_rooting"))
+		if not self.from_stems:
+			self.eyes_per_stem = 0
+		if not self.has_rooting:
+			self.rooting_hormone = self.hormone_concentration = self.rooting_medium = None
 		if self.needs_rootstock and not self.rootstock_variety:
 			frappe.throw(_("{0} is grafted. Choose the rootstock.").format(frappe.bold(self.route)))
 		self.arrives_as = route.arrives_as

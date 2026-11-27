@@ -13,6 +13,9 @@
   "rootstock_variety",
   "propagation_protocol",
   "propagation_method",
+  "from_stems",
+  "has_rooting",
+  "needs_rootstock",
   "cb_main",
   "current_stage",
   "propagation_unit",
@@ -96,7 +99,8 @@
    "fieldname": "rootstock_variety",
    "fieldtype": "Link",
    "label": "Rootstock",
-   "options": "Item"
+   "options": "Item",
+   "depends_on": "eval:doc.needs_rootstock || doc.rootstock_variety"
   },
   {
    "fieldname": "propagation_protocol",
@@ -113,6 +117,30 @@
    "label": "Route",
    "options": "Propagation Route",
    "reqd": 0
+  },
+  {
+   "fieldname": "from_stems",
+   "fieldtype": "Check",
+   "label": "Starts from stems",
+   "fetch_from": "propagation_method.from_stems",
+   "read_only": 1,
+   "hidden": 1
+  },
+  {
+   "fieldname": "has_rooting",
+   "fieldtype": "Check",
+   "label": "Roots cuttings",
+   "fetch_from": "propagation_method.has_rooting",
+   "read_only": 1,
+   "hidden": 1
+  },
+  {
+   "fieldname": "needs_rootstock",
+   "fieldtype": "Check",
+   "label": "Grafted onto a rootstock",
+   "fetch_from": "propagation_method.needs_rootstock",
+   "read_only": 1,
+   "hidden": 1
   },
   {
    "fieldname": "cb_main",
@@ -204,7 +232,7 @@
    "fieldtype": "Int",
    "label": "Stems needed",
    "read_only": 1,
-   "depends_on": "eval:doc.stems_needed"
+   "depends_on": "eval:doc.from_stems && doc.stems_needed"
   },
   {
    "fieldname": "total_cuttings_planned",
@@ -438,23 +466,27 @@
    "fieldname": "mother_block",
    "fieldtype": "Link",
    "label": "Mother Block",
-   "options": "Mother Block"
+   "options": "Mother Block",
+   "depends_on": "eval:doc.from_stems || doc.mother_block"
   },
   {
    "fieldname": "rooting_hormone",
    "fieldtype": "Link",
    "label": "Rooting Hormone",
-   "options": "Item"
+   "options": "Item",
+   "depends_on": "eval:doc.has_rooting"
   },
   {
    "fieldname": "hormone_concentration",
    "fieldtype": "Data",
-   "label": "Hormone Concentration"
+   "label": "Hormone Concentration",
+   "depends_on": "eval:doc.has_rooting"
   },
   {
    "fieldname": "rooting_medium",
    "fieldtype": "Data",
-   "label": "Rooting Medium"
+   "label": "Rooting Medium",
+   "depends_on": "eval:doc.has_rooting"
   },
   {
    "fieldname": "cb_more",
@@ -541,7 +573,7 @@
    "group": "Cuttings"
   }
  ],
- "modified": "2026-11-29 09:00:00.000000",
+ "modified": "2026-11-29 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Upande Propagation",
  "name": "Propagation Batch",

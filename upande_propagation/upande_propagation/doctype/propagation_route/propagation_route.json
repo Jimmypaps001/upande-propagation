@@ -11,6 +11,8 @@
   "column_break_1",
   "is_default",
   "needs_rootstock",
+  "from_stems",
+  "has_rooting",
   "disabled",
   "section_stages",
   "stages",
@@ -60,6 +62,18 @@
    "label": "Grafted onto a rootstock"
   },
   {
+   "fieldname": "from_stems",
+   "fieldtype": "Check",
+   "label": "Starts from stems",
+   "read_only": 1
+  },
+  {
+   "fieldname": "has_rooting",
+   "fieldtype": "Check",
+   "label": "Roots cuttings",
+   "read_only": 1
+  },
+  {
    "fieldname": "disabled",
    "fieldtype": "Check",
    "label": "Disabled"
@@ -101,7 +115,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-11-28 09:00:00.000000",
+ "modified": "2026-11-29 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Upande Propagation",
  "name": "Propagation Route",

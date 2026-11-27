@@ -16,6 +16,8 @@
   "effective_from",
   "arrives_as",
   "needs_rootstock",
+  "from_stems",
+  "has_rooting",
   "source_version",
   "source_way",
   "section_stages",
@@ -90,7 +92,8 @@
    "fieldtype": "Link",
    "label": "Farm",
    "options": "Farm",
-   "in_standard_filter": 1
+   "in_standard_filter": 1,
+   "depends_on": "eval:doc.farm || doc.source_version"
   },
   {
    "fieldname": "column_break_1",
@@ -124,7 +127,24 @@
    "fieldtype": "Check",
    "label": "Grafted onto a rootstock",
    "fetch_from": "route.needs_rootstock",
-   "read_only": 1
+   "read_only": 1,
+   "depends_on": "eval:doc.needs_rootstock"
+  },
+  {
+   "fieldname": "from_stems",
+   "fieldtype": "Check",
+   "label": "Starts from stems",
+   "fetch_from": "route.from_stems",
+   "read_only": 1,
+   "hidden": 1
+  },
+  {
+   "fieldname": "has_rooting",
+   "fieldtype": "Check",
+   "label": "Roots cuttings",
+   "fetch_from": "route.has_rooting",
+   "read_only": 1,
+   "hidden": 1
   },
   {
    "fieldname": "source_version",
@@ -172,7 +192,8 @@
   {
    "fieldname": "eyes_per_stem",
    "fieldtype": "Float",
-   "label": "Eyes per stem"
+   "label": "Eyes per stem",
+   "depends_on": "eval:doc.from_stems"
   },
   {
    "fieldname": "column_break_2",
@@ -217,12 +238,14 @@
    "fieldname": "rooting_hormone",
    "fieldtype": "Link",
    "label": "Rooting hormone",
-   "options": "Item"
+   "options": "Item",
+   "depends_on": "eval:doc.has_rooting"
   },
   {
    "fieldname": "hormone_concentration",
    "fieldtype": "Data",
-   "label": "Hormone concentration"
+   "label": "Hormone concentration",
+   "depends_on": "eval:doc.has_rooting"
   },
   {
    "fieldname": "column_break_3",
@@ -232,7 +255,8 @@
   {
    "fieldname": "rooting_medium",
    "fieldtype": "Data",
-   "label": "Rooting medium"
+   "label": "Rooting medium",
+   "depends_on": "eval:doc.has_rooting"
   },
   {
    "fieldname": "cost_per_plant",
@@ -259,7 +283,8 @@
    "fieldname": "section_lifts",
    "fieldtype": "Section Break",
    "label": "Lifts",
-   "collapsible": 1
+   "collapsible": 1,
+   "depends_on": "eval:(doc.lifts || []).length"
   },
   {
    "fieldname": "lifts",
@@ -270,7 +295,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-11-29 09:00:00.000000",
+ "modified": "2026-11-29 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Upande Propagation",
  "name": "Propagation Protocol",
