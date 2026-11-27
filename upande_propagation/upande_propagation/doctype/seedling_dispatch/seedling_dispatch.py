@@ -85,7 +85,8 @@ class SeedlingDispatch(Document):
 
 		from upande_propagation import methods as pm
 
-		method = frappe.db.get_value("Propagation Batch", self.propagation_batch, "propagation_method")
+		method = pm.plan_of(frappe.db.get_value("Propagation Batch", self.propagation_batch,
+		                                   ["propagation_protocol", "propagation_method"], as_dict=True))
 		if not pm.dispatchable(self.current_stage, method):
 			frappe.throw(
 				_("Batch {0} is at {1}. Seedlings can only be dispatched from {2} onwards.").format(

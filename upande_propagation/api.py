@@ -33,6 +33,7 @@ BATCH_FIELDS = (
 	"variety",
 	"variety_name",
 	"propagation_method",
+	"propagation_protocol",
 	"current_stage",
 	"iso_week",
 	"iso_year",
@@ -150,7 +151,7 @@ def build_pipeline(batches):
 
 	# Only the stages the batches' own methods go through, in display order.
 	used = {b.current_stage for b in batches}
-	for method in {b.get("propagation_method") for b in batches}:
+	for method in {pm.plan_of(b) for b in batches}:
 		used.update(pm.sequence(method))
 	for stage in [s for s in pm.display_order() if s in used]:
 		at_stage = [b for b in batches if b.current_stage == stage]

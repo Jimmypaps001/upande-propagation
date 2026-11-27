@@ -16,7 +16,7 @@ from upande_propagation.patches.v1_0 import (
 	add_propagation_unit_fields,
 	create_propagation_dashboard_page,
 	seed_arrival_defaults,
-	seed_propagation_methods,
+	seed_propagation_routes,
 	seed_propagation_settings,
 )
 
@@ -32,7 +32,7 @@ def after_migrate():
 def setup():
 	"""Idempotent: seeds only what is missing, refreshes what is shipped."""
 	# Stages first: the settings' stage durations link to them.
-	seed_propagation_methods.execute()
+	seed_propagation_routes.execute()
 	seed_propagation_settings.execute()
 	# Fields first. seed_arrival_defaults reads custom_prop_is_unit off
 	# Warehouse, so creating it afterwards left the default unfillable on a

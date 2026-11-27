@@ -326,11 +326,14 @@ def create_batch(plant_consignment, qty=None, propagation_unit=None,
 	doc.plant_consignment = c.name
 	doc.start_date = getdate(start_date or today())
 	doc.variety = c.variety
-	doc.propagation_method = propagation_method or pm.method_for(c.variety, c.form)
+	if propagation_method:
+		doc.propagation_method = propagation_method
+	else:
+		doc.propagation_protocol, doc.propagation_method = pm.choose(c.variety, c.form, doc.start_date)
 	# Where the batch starts depends on what turned up. Tissue culture and
 	# unrooted cuttings still have to be stuck; rooted material is past that and
 	# starting it at Sticking would invite a log of work nobody did.
-	doc.current_stage = pm.first_stage(doc.propagation_method, c.form)
+	doc.current_stage = pm.first_stage(pm.plan_of(doc), c.form)
 	doc.total_cuttings_planned = qty
 	doc.total_cuttings_received = qty
 	doc.propagation_unit = propagation_unit or c.warehouse

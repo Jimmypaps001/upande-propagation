@@ -27,7 +27,8 @@ class DailyPropagationLog(Document):
 	def on_update(self):
 		# Runs on insert and on update: the batch totals are derived from its logs.
 		recalculate_batch(self.propagation_batch)
-		method = frappe.db.get_value("Propagation Batch", self.propagation_batch, "propagation_method")
+		method = pm.plan_of(frappe.db.get_value("Propagation Batch", self.propagation_batch,
+		                                   ["propagation_protocol", "propagation_method"], as_dict=True))
 		maybe_advance_stage(
 			self.propagation_batch,
 			pm.activity_stage(self.activity_type, method),

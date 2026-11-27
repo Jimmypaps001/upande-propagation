@@ -1,12 +1,12 @@
 {
  "actions": [],
  "allow_rename": 0,
- "creation": "2026-11-27 09:00:00.000000",
+ "creation": "2026-11-28 09:00:00.000000",
  "doctype": "DocType",
  "engine": "InnoDB",
  "field_order": [
   "stage",
-  "days",
+  "weeks",
   "loss_pct",
   "count_activity",
   "can_dispatch",
@@ -20,12 +20,12 @@
    "options": "Propagation Stage",
    "reqd": 1,
    "in_list_view": 1,
-   "columns": 3
+   "columns": 2
   },
   {
-   "fieldname": "days",
+   "fieldname": "weeks",
    "fieldtype": "Int",
-   "label": "Days",
+   "label": "Weeks",
    "non_negative": 1,
    "in_list_view": 1,
    "columns": 1
@@ -64,10 +64,10 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-11-27 09:00:00.000000",
+ "modified": "2026-11-28 09:00:00.000000",
  "modified_by": "Administrator",
  "module": "Upande Propagation",
- "name": "Propagation Method Stage",
+ "name": "Propagation Route Stage",
  "owner": "Administrator",
  "row_format": "Dynamic",
  "sort_field": "modified",

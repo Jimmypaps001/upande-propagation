@@ -157,11 +157,27 @@ class PropagationBatch(Document):
 	def set_method(self):
 		"""The method this batch follows, and where on it the batch starts."""
 		form = self._arrived_as()
-		if not self.propagation_method:
-			self.propagation_method = pm.method_for(self.variety, form)
-		if self.docstatus == 0 and self.current_stage != COMPLETED and \
-				pm.stage_index(self.current_stage, self.propagation_method) < 0:
-			self.current_stage = pm.first_stage(self.propagation_method, form)
+		if self.docstatus == 0:
+			if not self.propagation_protocol and not self.propagation_method:
+				self.propagation_protocol, self.propagation_method = pm.choose(
+					self.variety, form, self.start_date)
+			if self.propagation_protocol:
+				p = frappe.db.get_value(
+					"Propagation Protocol", self.propagation_protocol,
+					["variety", "route", "rootstock_variety", "rooting_hormone",
+					 "hormone_concentration", "rooting_medium"], as_dict=True)
+				if p.variety != self.variety:
+					frappe.throw(_("Protocol {0} is for {1}, not {2}.").format(
+						frappe.bold(self.propagation_protocol), frappe.bold(p.variety),
+						frappe.bold(self.variety)))
+				self.propagation_method = p.route
+				for field in ("rootstock_variety", "rooting_hormone",
+				              "hormone_concentration", "rooting_medium"):
+					if not self.get(field) and p.get(field):
+						self.set(field, p.get(field))
+			if self.current_stage != COMPLETED and \
+					pm.stage_index(self.current_stage, pm.plan_of(self)) < 0:
+				self.current_stage = pm.first_stage(pm.plan_of(self), form)
 
 	def set_variety_name(self):
 		if self.variety and not self.variety_name:
@@ -246,7 +262,7 @@ class PropagationBatch(Document):
 		self.append(
 			"stages",
 			{
-				"stage": self.current_stage or pm.sequence(self.propagation_method)[0],
+				"stage": self.current_stage or pm.sequence(pm.plan_of(self))[0],
 				"start_date": self.start_date or today(),
 				"qty_entered": cint(self.total_cuttings_received) or cint(self.total_cuttings_planned),
 				"moved_by": frappe.session.user,
@@ -254,7 +270,7 @@ class PropagationBatch(Document):
 		)
 
 	def validate_stages(self):
-		expected = pm.expected_days(self.propagation_method)
+		expected = pm.expected_days(pm.plan_of(self))
 		seen = set()
 		for row in self.stages:
 			if row.stage in seen:
@@ -333,7 +349,7 @@ def recalculate_batch(batch_name, update_seedling_request=True):
 	# plantlets stuck, whichever the method counts first -- otherwise the stems
 	# booked in from the mother blocks.
 	actual = 0
-	for activity in pm.count_activities(batch.propagation_method):
+	for activity in pm.count_activities(pm.plan_of(batch)):
 		actual = sum(cint(log.qty_done_today) for log in logs if log.activity_type == activity)
 		if actual:
 			break
@@ -400,7 +416,8 @@ def refresh_log_running_totals(batch_name):
 	if not logs:
 		return
 
-	method = frappe.db.get_value("Propagation Batch", batch_name, "propagation_method")
+	method = pm.plan_of(frappe.db.get_value(
+		"Propagation Batch", batch_name, ["propagation_protocol", "propagation_method"], as_dict=True))
 	logged = {log.activity_type for log in logs}
 	base_activity = next((a for a in pm.count_activities(method) if a in logged), None)
 	fallback_base = cint(frappe.db.get_value("Propagation Batch", batch_name, "total_cuttings_received"))
@@ -442,7 +459,7 @@ def maybe_advance_stage(batch_name, stage, on_date=None, qty=None):
 	batch = frappe.get_doc("Propagation Batch", batch_name)
 	if batch.docstatus != 1 or batch.current_stage == COMPLETED:
 		return
-	method = batch.propagation_method
+	method = pm.plan_of(batch)
 	if pm.stage_index(stage, method) <= pm.stage_index(batch.current_stage, method):
 		return
 
@@ -501,13 +518,14 @@ def advance_stage(batch, stage=None, qty=None, notes=None):
 	if doc.current_stage == COMPLETED:
 		frappe.throw(_("Batch {0} is already completed.").format(frappe.bold(batch)))
 
-	method = doc.propagation_method
+	method = pm.plan_of(doc)
 	seq = pm.sequence(method)
 	current = pm.stage_index(doc.current_stage, method)
 	if stage:
 		if pm.stage_index(stage, method) < 0:
 			frappe.throw(_("{0} is not a stage of {1}.").format(
-				frappe.bold(stage), frappe.bold(method or _("this batch"))))
+				frappe.bold(stage), frappe.bold(doc.propagation_protocol or doc.propagation_method
+				                                or _("this batch"))))
 		if pm.stage_index(stage, method) <= current:
 			frappe.throw(
 				_("{0} is not ahead of the current stage {1}.").format(

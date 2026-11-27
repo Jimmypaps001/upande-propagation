@@ -129,7 +129,8 @@ def batch_activities(batch, on_date=None):
 	doc = frappe.db.get_value(
 		"Propagation Batch", batch,
 		["name", "variety", "variety_name", "current_stage", "docstatus",
-		 "plant_consignment", "company", "propagation_unit", "propagation_method"],
+		 "plant_consignment", "company", "propagation_unit", "propagation_method",
+		 "propagation_protocol"],
 		as_dict=True)
 	if not doc:
 		frappe.throw(_("No such batch: {0}").format(batch))
@@ -151,7 +152,7 @@ def batch_activities(batch, on_date=None):
 	if doc.plant_consignment:
 		form = frappe.db.get_value("Plant Consignment", doc.plant_consignment, "form")
 
-	here = pm.stage_index(doc.current_stage, doc.propagation_method)
+	here = pm.stage_index(doc.current_stage, pm.plan_of(doc))
 	names, always = _activity_list()
 	out = []
 	for activity in names:
@@ -164,7 +165,8 @@ def batch_activities(batch, on_date=None):
 		"variety": doc.variety,
 		"variety_name": doc.variety_name,
 		"current_stage": doc.current_stage,
-		"method": doc.propagation_method,
+		"route": doc.propagation_method,
+		"propagation_protocol": doc.propagation_protocol,
 		"consignment": doc.plant_consignment,
 		"form": form,
 		"protocol": version,
@@ -193,10 +195,11 @@ def _verdict(doc, activity, here, form, version, stages, steps, spec, on_date,
 	# 1. Where the batch actually is. Work can be caught up, never run ahead:
 	#    a hardening count on a batch still in callusing is a count of plants
 	#    that are not there.
-	method = doc.get("propagation_method")
-	if not pm.in_method(activity, method):
+	method = pm.plan_of(doc)
+	if not pm.in_plan(activity, method):
 		return {"allowed": False,
-		        "reason": _("{0} is not part of {1}.").format(activity, method),
+		        "reason": _("{0} is not part of {1}.").format(
+			        activity, doc.get("propagation_method") or method),
 		        "next_allowed_on": None}
 	target = pm.activity_stage(activity, method)
 	if target and here >= 0 and pm.stage_index(target, method) > here:
@@ -281,12 +284,13 @@ def stage_plan(batch):
 	"""
 	doc = frappe.db.get_value(
 		"Propagation Batch", batch,
-		["name", "variety", "current_stage", "start_date", "propagation_method"],
+		["name", "variety", "current_stage", "start_date", "propagation_method",
+		 "propagation_protocol"],
 		as_dict=True)
 	if not doc:
 		frappe.throw(_("No such batch: {0}").format(batch))
 
-	method = doc.propagation_method
+	method = pm.plan_of(doc)
 	expected = pm.expected_days(method)
 	rows = {r.stage: r for r in frappe.get_all(
 		"Propagation Batch Stage",
@@ -324,6 +328,7 @@ def stage_plan(batch):
 			"qty_entered": cint(row.qty_entered) if row else 0,
 			"qty_exited": cint(row.qty_exited) if row else 0,
 		})
-	return {"batch": batch, "current_stage": doc.current_stage, "method": method,
+	return {"batch": batch, "current_stage": doc.current_stage,
+	        "route": doc.propagation_method, "propagation_protocol": doc.propagation_protocol,
 	        "protocol": version, "ladder": ladder,
 	        "establishment_weeks": cint(spec.get("establishment_weeks")) if spec else 0}

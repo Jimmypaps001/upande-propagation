@@ -15,6 +15,7 @@
   "column_break_1",
   "variety",
   "variety_name",
+  "propagation_protocol",
   "propagation_method",
   "current_stage",
   "section_break_source",
@@ -119,12 +120,19 @@
    "read_only": 1
   },
   {
+   "fieldname": "propagation_protocol",
+   "fieldtype": "Link",
+   "label": "Protocol",
+   "options": "Propagation Protocol",
+   "in_standard_filter": 1
+  },
+  {
    "fieldname": "propagation_method",
    "fieldtype": "Link",
    "in_list_view": 1,
    "in_standard_filter": 1,
-   "label": "Method",
-   "options": "Propagation Method",
+   "label": "Route",
+   "options": "Propagation Route",
    "reqd": 0
   },
   {
@@ -464,7 +472,7 @@
  "index_web_pages_for_search": 1,
  "is_submittable": 1,
  "links": [],
- "modified": "2026-11-27 09:00:00.000000",
+ "modified": "2026-11-28 09:00:00.000000",
  "modified_by": "Administrator",
  "module": "Upande Propagation",
  "name": "Propagation Batch",

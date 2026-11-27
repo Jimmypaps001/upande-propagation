@@ -4,5 +4,5 @@
 from frappe.model.document import Document
 
 
-class PropagationMethodStage(Document):
+class PropagationRouteStage(Document):
 	pass

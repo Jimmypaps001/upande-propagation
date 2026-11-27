@@ -59,7 +59,7 @@ def _expected_delivery(batch, days=None):
 	Returns None for a batch that is finished, because there is nothing left to
 	wait for, and for one whose stage is not in the ladder at all.
 	"""
-	method = batch.get("propagation_method")
+	method = _methods.plan_of(batch)
 	order = _methods.sequence(method)
 	days = _methods.expected_days(method)
 	stage = batch.get("current_stage")
@@ -136,7 +136,7 @@ def unit_overview(unit=None):
 	batches = frappe.get_all(
 		"Propagation Batch", filters=filters,
 		fields=["name", "batch_title", "variety", "variety_name", "current_stage",
-				"propagation_method",
+				"propagation_method", "propagation_protocol",
 				"start_date", "iso_week", "iso_year", "propagation_unit",
 				"total_cuttings_actual", "total_survived", "total_mortality",
 				"available_to_dispatch", "success_rate", "seedling_request"],
@@ -238,7 +238,7 @@ def batches(unit=None, stage=None, variety=None, include_completed=0, limit=100)
 	return frappe.get_all(
 		"Propagation Batch", filters=filters,
 		fields=["name", "batch_title", "variety", "variety_name", "current_stage",
-				"propagation_method",
+				"propagation_method", "propagation_protocol",
 				"start_date", "propagation_unit", "total_survived",
 				"available_to_dispatch", "total_mortality", "success_rate"],
 		order_by="start_date desc", limit=cint(limit) or 100)

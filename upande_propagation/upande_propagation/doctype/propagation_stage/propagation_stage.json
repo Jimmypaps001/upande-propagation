@@ -1,7 +1,7 @@
 {
  "actions": [],
  "allow_rename": 1,
- "creation": "2026-11-27 09:00:00.000000",
+ "creation": "2026-11-28 09:00:00.000000",
  "doctype": "DocType",
  "engine": "InnoDB",
  "field_order": [
@@ -10,7 +10,7 @@
   "occupies",
   "column_break_1",
   "can_dispatch",
-  "default_days",
+  "default_weeks",
   "default_loss_pct",
   "sort_order"
  ],
@@ -52,10 +52,11 @@
    "in_list_view": 1
   },
   {
-   "fieldname": "default_days",
+   "fieldname": "default_weeks",
    "fieldtype": "Int",
-   "label": "Default days",
-   "non_negative": 1
+   "label": "Default weeks",
+   "non_negative": 1,
+   "in_list_view": 1
   },
   {
    "fieldname": "default_loss_pct",
@@ -65,13 +66,12 @@
   {
    "fieldname": "sort_order",
    "fieldtype": "Int",
-   "label": "Order",
-   "in_list_view": 1
+   "label": "Order"
   }
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-11-27 09:00:00.000000",
+ "modified": "2026-11-28 09:00:00.000000",
  "modified_by": "Administrator",
  "module": "Upande Propagation",
  "name": "Propagation Stage",

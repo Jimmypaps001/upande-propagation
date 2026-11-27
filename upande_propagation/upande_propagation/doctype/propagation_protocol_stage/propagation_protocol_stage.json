@@ -1,0 +1,102 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "creation": "2026-11-28 09:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "stage",
+  "weeks",
+  "loss_pct",
+  "count_activity",
+  "can_dispatch",
+  "plants_per_sqm",
+  "occupies",
+  "start_week",
+  "plants_left_pct"
+ ],
+ "fields": [
+  {
+   "fieldname": "stage",
+   "fieldtype": "Link",
+   "label": "Stage",
+   "options": "Propagation Stage",
+   "reqd": 1,
+   "in_list_view": 1,
+   "columns": 2
+  },
+  {
+   "fieldname": "weeks",
+   "fieldtype": "Int",
+   "label": "Weeks",
+   "non_negative": 1,
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "loss_pct",
+   "fieldtype": "Percent",
+   "label": "Loss",
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "count_activity",
+   "fieldtype": "Link",
+   "label": "Counted by",
+   "options": "Propagation Activity",
+   "in_list_view": 1,
+   "columns": 2
+  },
+  {
+   "fieldname": "can_dispatch",
+   "fieldtype": "Check",
+   "label": "Can go to the farm",
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "plants_per_sqm",
+   "fieldtype": "Float",
+   "label": "Plants per m2",
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "occupies",
+   "fieldtype": "Data",
+   "label": "Occupies",
+   "fetch_from": "stage.occupies",
+   "read_only": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "start_week",
+   "fieldtype": "Int",
+   "label": "Starts in week",
+   "read_only": 1,
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "plants_left_pct",
+   "fieldtype": "Percent",
+   "label": "Plants left",
+   "read_only": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-11-28 09:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Upande Propagation",
+ "name": "Propagation Protocol Stage",
+ "owner": "Administrator",
+ "row_format": "Dynamic",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "istable": 1,
+ "editable_grid": 1,
+ "permissions": []
+}

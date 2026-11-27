@@ -1,7 +1,7 @@
-"""Stages, activities and starting methods, so a site works before anyone sets up a crop.
+"""Stages, activities and starting routes, so a site works before anyone sets up a crop.
 
 Only what is missing is created; anything already there is left as the farm
-has it. The rose ladder the app always had becomes the method "Own-root
+has it. The rose ladder the app always had becomes the route "Own-root
 Cutting", so batches already on a bench keep the stages they had.
 """
 
@@ -52,32 +52,32 @@ ROSE_LADDER = [
 	("Ready for Dispatch", "Dispatch Count"),
 ]
 
-# name, arrives as, default, grafted, [(stage, counted by)]
-METHODS = [
-	("Own-root Cutting", "", 1, 0, ROSE_LADDER),
-	("Grafting (T-bud)", "", 0, 1, ROSE_LADDER),
-	("Grafting (Splice)", "", 0, 1, ROSE_LADDER),
-	("Stenting", "", 0, 1, ROSE_LADDER),
-	("Tissue Culture Plantlets", "Tissue Culture", 1, 0, [
+# name, crop type, arrives as, default, grafted, [(stage, counted by)]
+ROUTES = [
+	("Own-root Cutting", "", "", 1, 0, ROSE_LADDER),
+	("Grafting (T-bud)", "Rose", "", 0, 1, ROSE_LADDER),
+	("Grafting (Splice)", "Rose", "", 0, 1, ROSE_LADDER),
+	("Stenting", "Rose", "", 0, 1, ROSE_LADDER),
+	("Tissue Culture Plantlets", "Summer Flower", "Tissue Culture", 1, 0, [
 		("Sticking", "Sticking"),
 		("Rooting", "Germination Count"),
 		("Hardening", "Hardening Count"),
 		("Ready for Dispatch", "Dispatch Count"),
 	]),
-	("Rooted Cuttings Bought In", "Rooted Cuttings", 1, 0, [
+	("Rooted Cuttings Bought In", "Summer Flower", "Rooted Cuttings", 1, 0, [
 		("Rooting", "Germination Count"),
 		("Nursery", "Nursery Count"),
 		("Hardening", "Hardening Count"),
 		("Ready for Dispatch", "Dispatch Count"),
 	]),
-	("Seed Raised", "", 0, 0, [
+	("Seed Raised", "", "", 0, 0, [
 		("Sowing", "Sowing"),
 		("Germination", "Germination Count"),
 		("Nursery", "Nursery Count"),
 		("Hardening", "Hardening Count"),
 		("Ready for Dispatch", "Dispatch Count"),
 	]),
-	("Grafted on Seedling Rootstock", "", 0, 1, [
+	("Grafted on Seedling Rootstock", "", "", 0, 1, [
 		("Sowing", "Sowing"),
 		("Germination", "Germination Count"),
 		("Rootstock Growing", "Potting Count"),
@@ -99,7 +99,7 @@ def _settings_days():
 
 
 def execute():
-	if not frappe.db.table_exists("Propagation Stage"):
+	if not frappe.db.table_exists("Propagation Route"):
 		return
 	from upande_propagation.patches.v1_0.seed_propagation_settings import DEFAULT_DURATIONS
 
@@ -112,7 +112,7 @@ def execute():
 		frappe.get_doc({
 			"doctype": "Propagation Stage", "stage_name": name, "stage_type": kind,
 			"occupies": occupies, "can_dispatch": dispatch, "sort_order": order,
-			"default_days": days.get(name) or 0,
+			"default_weeks": round((days.get(name) or 0) / 7.0),
 		}).insert(ignore_permissions=True)
 
 	for name, starts, always, scouting, losses in ACTIVITIES:
@@ -123,11 +123,16 @@ def execute():
 			"always_allowed": always, "is_scouting": scouting, "records_losses": losses,
 		}).insert(ignore_permissions=True)
 
-	for name, arrives, default, grafted, ladder in METHODS:
-		if frappe.db.exists("Propagation Method", name):
+	for name in ("Rose", "Spray Rose", "Summer Flower", "Other"):
+		if not frappe.db.exists("Crop Type", name):
+			frappe.get_doc({"doctype": "Crop Type", "crop_type_name": name}).insert(ignore_permissions=True)
+
+	for name, crop, arrives, default, grafted, ladder in ROUTES:
+		if frappe.db.exists("Propagation Route", name):
 			continue
 		frappe.get_doc({
-			"doctype": "Propagation Method", "method_name": name, "arrives_as": arrives,
+			"doctype": "Propagation Route", "route_name": name, "crop_type": crop,
+			"arrives_as": arrives,
 			"is_default": default, "needs_rootstock": grafted,
 			"stages": [{"stage": s, "count_activity": a} for s, a in ladder],
 		}).insert(ignore_permissions=True)

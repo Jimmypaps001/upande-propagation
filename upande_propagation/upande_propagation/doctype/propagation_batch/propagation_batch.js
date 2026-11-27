@@ -28,6 +28,9 @@ frappe.ui.form.on("Propagation Batch", {
 		});
 
 		frm.set_query("propagation_method", () => ({ filters: { disabled: 0 } }));
+		frm.set_query("propagation_protocol", () => ({
+			filters: { variety: frm.doc.variety || "", status: "Active" },
+		}));
 		frm.set_query("current_stage", () => ({ filters: { stage_type: ["!=", "Finished"] } }));
 
 		frm.set_query("seedling_request", () => ({
@@ -107,14 +110,20 @@ frappe.ui.form.on("Propagation Batch", {
 	variety(frm) {
 		if (frm.doc.docstatus !== 0 || !frm.doc.variety) return;
 		frappe.call({
-			method: "upande_propagation.methods.default_method",
+			method: "upande_propagation.methods.default_for_batch",
 			args: { variety: frm.doc.variety, plant_consignment: frm.doc.plant_consignment },
 		}).then((r) => {
 			const m = r.message || {};
-			if (m.method && m.method !== frm.doc.propagation_method) {
-				frm.set_value("propagation_method", m.method);
-			}
+			frm.set_value("propagation_protocol", m.protocol || "");
+			if (m.route) frm.set_value("propagation_method", m.route);
 			if (m.first_stage) frm.set_value("current_stage", m.first_stage);
+		});
+	},
+
+	propagation_protocol(frm) {
+		if (frm.doc.docstatus !== 0 || !frm.doc.propagation_protocol) return;
+		frappe.db.get_value("Propagation Protocol", frm.doc.propagation_protocol, "route").then((r) => {
+			if (r.message && r.message.route) frm.set_value("propagation_method", r.message.route);
 		});
 	},
 
@@ -123,7 +132,7 @@ frappe.ui.form.on("Propagation Batch", {
 			frm.toggle_reqd("rootstock_variety", false);
 			return;
 		}
-		frappe.db.get_value("Propagation Method", frm.doc.propagation_method, "needs_rootstock").then((r) => {
+		frappe.db.get_value("Propagation Route", frm.doc.propagation_method, "needs_rootstock").then((r) => {
 			frm.toggle_reqd("rootstock_variety", !!(r.message && r.message.needs_rootstock));
 		});
 	},
