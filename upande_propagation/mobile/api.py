@@ -614,32 +614,79 @@ def settings():
 	return _settings.everything()
 
 
-# -------------------------------------------------------------- materials
+# ---------------------------------------------------------------------------
+# What the phone needs from the protocol/route model, as thin reads over the
+# app's own logic (methods.py, batch_materials.py, api.py): the stages and
+# activities a batch's route uses, its materials, the protocols, mother stock,
+# seedling requests and -- where a site keeps them -- the propagation plans.
+# ---------------------------------------------------------------------------
+
+from upande_propagation import api as _dash  # noqa: E402
+from upande_propagation import batch_materials as _materials  # noqa: E402
+from upande_propagation import plan_links as _plan_links  # noqa: E402
+
+
+@frappe.whitelist()
+def stage_order():
+	"""Every stage, in the order the screens list them, ending with Completed."""
+	_guard()
+	order = list(_methods.display_order())
+	if _methods.COMPLETED not in order:
+		order.append(_methods.COMPLETED)
+	return order
+
+
+@frappe.whitelist()
+def batch_stages(batch):
+	"""The stages this batch's route has, and the ones it can still move to."""
+	_guard()
+	doc = frappe.get_doc("Propagation Batch", batch)
+	plan = _methods.plan_of(doc)
+	nxt = list(_methods.stages_after(batch))
+	# Completed is a stage of its own, outside any route's rows: always reachable.
+	if doc.current_stage != _methods.COMPLETED and _methods.COMPLETED not in nxt:
+		nxt.append(_methods.COMPLETED)
+	return {"current": doc.current_stage, "sequence": _methods.sequence(plan), "next": nxt}
+
+
+@frappe.whitelist()
+def log_activities(batch=None):
+	"""Activities that can be logged -- on a batch, only those its route uses."""
+	_guard()
+	rows = _methods.activities()
+	if not batch:
+		return rows
+	plan = _methods.plan_of(frappe.get_doc("Propagation Batch", batch))
+	return [r for r in rows if _methods.in_plan(r.name, plan)]
+
+
 @frappe.whitelist()
 def batch_materials(batch):
-	"""A batch's materials: needed, requested, issued, and the requests made."""
+	"""A batch's materials -- needed, requested, issued -- the requests made, and what
+	is still to request."""
 	_guard()
-	from upande_propagation import batch_materials as _bm
-
 	doc = frappe.get_doc("Propagation Batch", batch)
 	doc.check_permission("read")
 	return {
 		"rows": [{"item_code": r.item_code, "item_name": r.item_name, "uom": r.uom,
 		          "warehouse": r.warehouse, "needed": r.qty, "requested": r.requested_qty,
 		          "issued": r.issued_qty, "amount": r.amount} for r in doc.materials],
-		**_bm.materials(batch),
+		**_materials.materials(batch),
 	}
 
 
-@frappe.whitelist()
-def request_materials(batch, request_type=None, submit=0):
-	"""Raise a Material Request for what the batch still has to ask for."""
+@frappe.whitelist(methods=["POST"])
+def request_materials(batch, request_type=None, save=0, submit=0):
+	"""A material request for the batch, prefilled with what is still to request.
+
+	By default it comes back unsaved, for the phone to show and send. With save=1 it
+	is saved here (submit=1 also submits it), each line's expense account filled."""
 	_guard()
 	_settings.app_allows("app_request_materials")
-	from upande_propagation import batch_materials as _bm
-
-	mr = frappe.get_doc(_bm.make_material_request(batch, request_type))
-	# The phone saves at once, so a line it cannot account for is said here.
+	draft = _materials.make_material_request(batch, request_type=request_type or None)
+	if not (cint(save) or cint(submit)):
+		return draft
+	mr = frappe.get_doc(draft)
 	missing = [r.item_code for r in mr.items if not r.get("expense_account")]
 	if missing and frappe.get_meta("Material Request Item").get_field("expense_account").reqd:
 		frappe.throw(_("No expense account for {0}. Set 'Expense materials to' in Propagation "
@@ -649,3 +696,133 @@ def request_materials(batch, request_type=None, submit=0):
 		mr.submit()
 	return {"material_request": mr.name, "docstatus": mr.docstatus,
 	        "items": [{"item_code": i.item_code, "qty": i.qty} for i in mr.items]}
+
+
+@frappe.whitelist()
+def protocols(variety=None, crop_type=None):
+	"""Propagation protocols, newest first: one per variety on its route."""
+	_guard()
+	filters = {}
+	if variety:
+		filters["variety"] = variety
+	if crop_type:
+		filters["crop_type"] = crop_type
+	return frappe.get_list(
+		"Propagation Protocol", filters=filters,
+		fields=["name", "variety", "variety_name", "crop_type", "route", "farm", "status",
+				"effective_from", "total_weeks", "survival_pct", "arrives_as"],
+		order_by="modified desc", limit_page_length=200)
+
+
+@frappe.whitelist()
+def protocol(name):
+	"""One protocol: its stages (weeks, loss, what counts them) and its route."""
+	_guard()
+	doc = frappe.get_doc("Propagation Protocol", name)
+	doc.check_permission("read")
+	out = {k: doc.get(k) for k in ("name", "variety", "variety_name", "crop_type", "route", "farm",
+									"status", "effective_from", "arrives_as", "total_weeks",
+									"survival_pct", "eyes_per_stem", "grade_a_pct", "grade_b_pct",
+									"cull_pct", "rooting_hormone", "hormone_concentration",
+									"rooting_medium", "cost_per_plant", "rootstock_variety")}
+	out["effective_from"] = str(out["effective_from"] or "") or None
+	out["stages"] = [{"stage": r.stage, "weeks": cint(r.weeks), "loss_pct": flt(r.loss_pct),
+					  "counted_by": r.count_activity, "can_dispatch": cint(r.can_dispatch),
+					  "plants_per_sqm": flt(r.plants_per_sqm)} for r in doc.stages]
+	out["route_details"] = _methods.route_details(doc.route) if doc.route else None
+	return out
+
+
+@frappe.whitelist()
+def mother_stock(company=None):
+	"""Mother blocks and the budwood taken off them."""
+	_guard()
+	return _dash.get_mother_stock(company=company)
+
+
+@frappe.whitelist()
+def seedling_requests(company=None, include_closed=0):
+	"""Seedling requests with fulfilment, overdue flags and their rows."""
+	_guard()
+	return _dash.get_requests(company=company, include_closed=include_closed)
+
+
+@frappe.whitelist(methods=["POST"])
+def new_seedling_request(required_by_date, items, priority=None, farm=None, reason=None,
+						 company=None, submit=1):
+	"""A seedling request from the phone: the varieties and how many, needed by a date."""
+	_guard()
+	if isinstance(items, str):
+		items = frappe.parse_json(items)
+	rows = [i for i in (items or []) if i.get("variety") and cint(i.get("qty") or i.get("qty_requested"))]
+	if not rows:
+		frappe.throw(_("Add at least one variety and quantity."))
+	company = company or frappe.defaults.get_user_default("Company") or frappe.db.get_single_value(
+		"Global Defaults", "default_company")
+	doc = frappe.get_doc({
+		"doctype": "Seedling Request",
+		"status": "Draft",
+		"requested_by": frappe.session.user,
+		"request_date": today(),
+		"required_by_date": required_by_date,
+		"farm": farm,
+		"reason": reason,
+		"company": company,
+		"items": [{"variety": i["variety"], "qty_requested": cint(i.get("qty") or i.get("qty_requested"))}
+				  for i in rows],
+	})
+	if priority:
+		doc.priority = priority  # otherwise the doctype's own default
+	doc.insert()
+	if cint(submit):
+		doc.submit()
+	return {"name": doc.name, "status": doc.status, "docstatus": doc.docstatus}
+
+
+PLAN_DOCTYPE = "Summer Flower Propagation Plan"
+
+
+@frappe.whitelist()
+def propagation_plans():
+	"""Propagation plans, where this site keeps them (the planning side owns the doctype)."""
+	_guard()
+	# The table can outlive its doctype (the planning side not installed): ask for both.
+	if not (_plan_links.available() and frappe.db.exists("DocType", PLAN_DOCTYPE)):
+		return []
+	return frappe.get_all(PLAN_DOCTYPE, filters={"docstatus": ["<", 2]},
+						  fields=["name", "variety", "farm", "season", "status", "propagation_unit"],
+						  order_by="modified desc", limit_page_length=200)
+
+
+# Doctypes whose Select options the phone may read (it never keeps its own copy).
+OPTION_DOCTYPES = ("Propagation Batch", "Plant Consignment", "Daily Propagation Log",
+				   "Seedling Request", "Seedling Dispatch", "Propagation Protocol",
+				   "Summer Flower Propagation Actual")
+
+
+@frappe.whitelist()
+def field_options(doctype, fieldname):
+	"""A Select field's options, straight from the doctype -- so a choice offered on the
+	phone is always one the server accepts."""
+	_guard()
+	if doctype not in OPTION_DOCTYPES:
+		frappe.throw(_("Options are not served for {0}.").format(doctype), frappe.PermissionError)
+	if not frappe.db.exists("DocType", doctype):
+		# Owned by an app this site does not run (the planning side): nothing to offer.
+		return []
+	field = frappe.get_meta(doctype).get_field(fieldname)
+	if not field or field.fieldtype != "Select":
+		return []
+	return [o for o in (field.options or "").split("\n") if o.strip()]
+
+
+@frappe.whitelist()
+def stickable_logs(batch):
+	"""This batch's cutting logs whose stems have not been stuck yet -- the ones
+	stick_cuttings will take (the rule is operations.stick_cuttings')."""
+	_guard()
+	filters = {"propagation_batch": batch, "activity_type": "Cutting", "docstatus": ["<", 2]}
+	if frappe.db.has_column("Daily Propagation Log", "stuck_into"):
+		filters["stuck_into"] = ["in", ["", None]]
+	return frappe.get_all("Daily Propagation Log", filters=filters,
+						  fields=["name", "log_date", "qty_done_today"], order_by="log_date desc")

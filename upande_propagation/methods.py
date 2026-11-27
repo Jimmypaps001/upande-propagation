@@ -434,6 +434,8 @@ def stages_after(batch):
 	"""The stages a batch can still move to, in order."""
 	doc = frappe.get_doc("Propagation Batch", batch)
 	doc.check_permission("read")
+	if doc.current_stage == COMPLETED:
+		return []
 	plan = plan_of(doc)
 	seq = sequence(plan)
 	i = stage_index(doc.current_stage, plan)

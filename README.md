@@ -6,19 +6,22 @@ invoice.
 Mother Block → Budwood Harvest → Seedling Request → Propagation Batch (stages +
 daily logs) → Seedling Dispatch → planted into a Crop Cycle, or sold and invoiced.
 
-> **This repository holds two unrelated projects.** `james` is this app — Python
-> for Frappe, and the branch to install from. The [`mobile`](../../tree/mobile)
-> branch is a separate React Native / Expo app for the propagation unit's phone,
-> which shares no history with this one. Don't merge them.
+> The propagation unit's phone app is a separate Expo project in its own repository,
+> [Jimmypaps001/Upande-propagation-Mobile](https://github.com/Jimmypaps001/Upande-propagation-Mobile).
+> It reads everything from this app through `upande_propagation.mobile.api` (see *Mobile API* below).
 
 ### What it covers
 
 - **Mother stock** — mother blocks with cuttings taken and last cutting date
   derived from submitted Budwood Harvests
-- **Nursery batches** — a forward-only stage pipeline (Cutting → Sticking →
-  Callusing → Rooting → Nursery → Hardening → Ready for Dispatch → Completed)
-  with cuttings received, stuck, mortality, survivors, dispatches and costing all
-  derived from the source documents
+- **Routes and protocols** — any crop can be propagated: stages, activities and
+  methods are records (Propagation Stage, Propagation Activity, Propagation Route),
+  and a Propagation Protocol per variety sets each stage's weeks and loss on its
+  route. Summer-flower protocols are made from the crop protocol version.
+- **Nursery batches** — a forward-only pipeline through the stages of the batch's
+  route, with cuttings received, stuck, mortality, survivors, dispatches, materials
+  and costing all derived from the source documents; a motherstock's cut stems can
+  be stuck as their own rooting batch
 - **Daily logs** — per-day counts that roll up to the batch and advance its stage
 - **Demand** — Seedling Requests with fulfilment tracking and a real status
   machine (Draft → Submitted → In Progress → Partially Fulfilled → Fulfilled)
@@ -28,6 +31,26 @@ daily logs) → Seedling Dispatch → planted into a Crop Cycle, or sold and inv
   custom funnel chart source), a Propagation Traceability script report, portal
   pages at `/propagation` and `/propagation/batch/<name>`, and a dashboard Web
   Page at `/propagation-dashboard`
+
+### Mobile API
+
+`upande_propagation/mobile/api.py` is the one surface the phone app calls. It adds
+no logic of its own: each endpoint reads or writes through this app's modules
+(`operations.py`, `methods.py`, `batch_materials.py`, `api.py`) and doctypes.
+
+- **Units and batches** — `propagation_units`, `unit_overview`, `batches`,
+  `batch_detail`, `scan`, `add_log`, `move_batches`, `record_mortality`,
+  `dispatch_batch`, `stick_cuttings`, `stickable_logs`
+- **Arrivals** — `consignments`, `consignment_detail`, `new_consignment`,
+  `check_consignment`, `create_batch`, `next_consignment_code`
+- **The model** — `stage_order`, `batch_stages`, `log_activities`,
+  `batch_activities`, `stage_plan`, `protocols`, `protocol`, `field_options`
+  (a doctype's Select options, so the phone keeps no lists of its own)
+- **Materials, stock and demand** — `batch_materials`, `request_materials`,
+  `mother_stock`, `seedling_requests`, `new_seedling_request`, troughs
+  (`free_troughs`, `set_trough`, `lift_trough`), `reports`
+- **Plans** — `propagation_plans`, empty on a site without Summer Flower
+  Propagation Plans
 
 ### Requirements
 
