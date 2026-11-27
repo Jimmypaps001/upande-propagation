@@ -97,6 +97,10 @@ ROUTES = [
 		("Hardening", "Hardening Count"),
 		("Ready for Dispatch", "Dispatch Count"),
 	]),
+	("Motherstock Cuttings", "", "", 0, 0, [
+		("Rooting", "Sticking"),
+		("Ready for Dispatch", "Dispatch Count"),
+	]),
 	("Grafted on Seedling Rootstock", "", "", 0, 1, [
 		("Sowing", "Sowing"),
 		("Germination", "Germination Count"),

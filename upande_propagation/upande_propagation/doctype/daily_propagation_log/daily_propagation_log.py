@@ -140,3 +140,12 @@ class DailyPropagationLog(Document):
 		if totals:
 			self.cumulative_qty = totals.cumulative_qty
 			self.surviving_qty = totals.surviving_qty
+
+
+@frappe.whitelist()
+def stick_cuttings(log, qty=None, propagation_unit=None, start_date=None):
+	"""Desk: stick a Cutting log's stems as their own rooting batch."""
+	from upande_propagation import operations
+
+	return operations.stick_cuttings(log=log, qty=qty, propagation_unit=propagation_unit,
+	                                 start_date=start_date)

@@ -45,6 +45,7 @@ CROP_TYPE = {"Summer Flower": "Summer Flower", "Rose": "Rose", "Other": "Other"}
 ENTRY_KINDS = ("Bought", "Taken from own crop")
 END_KINDS = ("End",)
 STATUS = {"Active": "Active", "Superseded": "Retired"}
+CUTTINGS_ROUTE = "Motherstock Cuttings"
 
 
 def available():
@@ -140,6 +141,17 @@ def ways_of(v):
 			"stages": unit, "share_pct": flt(way.share_pct) if way else 100.0,
 			"lifts": lifts, "note": note,
 		})
+		if mother:
+			# What is cut off the motherstock is stuck and rooted on its own batch.
+			success = flt(way.rooting_success_pct) if way and flt(way.rooting_success_pct) \
+				else flt(v.get("rooting_success_pct"))
+			out.append({
+				"route": CUTTINGS_ROUTE, "source_way": "%s cuttings" % route,
+				"entry": "Cuttings (Own)", "share_pct": 0.0, "lifts": [], "note": None,
+				"stages": [{"stage": "Rooting", "weeks": cint(v.get("sticking_to_planting_weeks")),
+				            "loss_pct": round(100.0 - success, 4) if success else 0.0},
+				           {"stage": "Ready for Dispatch", "weeks": 0, "loss_pct": 0.0}],
+			})
 	return out
 
 
@@ -222,18 +234,19 @@ def sync_version(version):
 	status = STATUS.get(v.version_status, "Draft")
 	done = []
 	for way in ways_of(v):
+		source_way = way.get("source_way") or way["route"]
 		existing = frappe.db.get_value(PROTOCOL, {"source_version": v.name,
-		                                          "source_way": way["route"]}, "name")
+		                                          "source_way": source_way}, "name")
 		if not way["stages"]:
 			if existing:
 				frappe.db.set_value(PROTOCOL, existing, "status", "Retired")
-			done.append({"way": way["route"], "protocol": None,
+			done.append({"way": source_way, "protocol": None,
 			             "why": _("goes straight to planting")})
 			continue
 		route = ensure_route(way, crop_type)
 		doc = frappe.get_doc(PROTOCOL, existing) if existing else frappe.new_doc(PROTOCOL)
 		doc.update({"variety": v.variety, "crop_type": crop_type, "route": route,
-		            "farm": v.get("farm"), "source_version": v.name, "source_way": way["route"],
+		            "farm": v.get("farm"), "source_version": v.name, "source_way": source_way,
 		            "status": status, "effective_from": v.get("effective_from")})
 		mine = {s["stage"]: s for s in way["stages"]}
 		doc.set("stages", [])
@@ -251,7 +264,7 @@ def sync_version(version):
 		doc.flags.from_crop_protocol = True
 		doc.flags.keep_weeks = True
 		doc.save()
-		done.append({"way": way["route"], "protocol": doc.name, "status": doc.status,
+		done.append({"way": source_way, "protocol": doc.name, "status": doc.status,
 		             "note": way.get("note"),
 		             "weeks": cint(doc.total_weeks), "survival_pct": flt(doc.survival_pct)})
 	return done

@@ -44,6 +44,8 @@ LEGACY_GRAFTED = ("Grafting (T-bud)", "Grafting (Splice)", "Stenting")
 
 PROTOCOL = "Propagation Protocol"
 ROUTE = "Propagation Route"
+# Cuttings off a motherstock are rooted on this route, and only by sticking them.
+CUTTINGS_ROUTE = "Motherstock Cuttings"
 
 
 def _exists(doctype, name):
@@ -175,7 +177,8 @@ def protocol_for(variety, arrives_as=None, on_date=None, farm=None, version=None
 	"""
 	if not variety or not frappe.db.table_exists(PROTOCOL):
 		return None
-	rows = frappe.get_all(PROTOCOL, filters={"variety": variety, "status": "Active"},
+	rows = frappe.get_all(PROTOCOL, filters={"variety": variety, "status": "Active",
+	                                         "route": ["!=", CUTTINGS_ROUTE]},
 	                      fields=["name", "arrives_as", "effective_from", "farm", "source_version"],
 	                      order_by="effective_from desc, modified desc")
 	on = getdate(on_date or today())

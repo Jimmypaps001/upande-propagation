@@ -15,6 +15,40 @@ frappe.ui.form.on("Daily Propagation Log", {
 		frm.add_custom_button(__("Open Batch"), () => {
 			frappe.set_route("Form", "Propagation Batch", frm.doc.propagation_batch);
 		});
+		if (frm.doc.activity_type === "Cutting" && !frm.is_new()) {
+			if (frm.doc.stuck_into) {
+				frm.add_custom_button(__("Open Cuttings Batch"), () =>
+					frappe.set_route("Form", "Propagation Batch", frm.doc.stuck_into));
+			} else if (frm.doc.qty_done_today > 0) {
+				frm.add_custom_button(__("Stick These Cuttings"), () => frm.trigger("stick_cuttings"));
+			}
+		}
+	},
+
+	stick_cuttings(frm) {
+		frappe.prompt(
+			[
+				{ fieldname: "qty", label: __("Cuttings stuck"), fieldtype: "Int", reqd: 1,
+				  default: frm.doc.qty_done_today },
+				{ fieldname: "start_date", label: __("Stuck on"), fieldtype: "Date", reqd: 1,
+				  default: frm.doc.log_date },
+				{ fieldname: "propagation_unit", label: __("Propagation unit"), fieldtype: "Link",
+				  options: "Warehouse", default: frm.doc.greenhouse },
+			],
+			(v) => {
+				frappe.call({
+					method: "upande_propagation.upande_propagation.doctype.daily_propagation_log.daily_propagation_log.stick_cuttings",
+					args: { log: frm.doc.name, ...v },
+					freeze: true,
+				}).then((r) => {
+					const m = r.message || {};
+					frappe.show_alert({ message: __("{0} cuttings stuck in {1}", [m.stuck, m.batch]), indicator: "green" });
+					frm.reload_doc();
+				});
+			},
+			__("Stick These Cuttings"),
+			__("Stick")
+		);
 	},
 
 	propagation_batch(frm) {

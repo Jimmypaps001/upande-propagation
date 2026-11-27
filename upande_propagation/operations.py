@@ -643,3 +643,64 @@ def reports(from_date=None, to_date=None, variety=None, farm=None, unit=None,
 		},
 		"losses": {"plants": cint(losses.dead), "logs": cint(losses.logs)},
 	}
+
+
+# ----------------------------------------------------------- motherstock cuttings
+def stick_cuttings(log, qty=None, propagation_unit=None, start_date=None):
+	"""Stick what a Cutting log cut off a motherstock, as a rooting batch of its own.
+
+	The cuttings take the variety's motherstock-cuttings protocol (rooting weeks
+	and loss from the same crop protocol version as the motherstock), and the
+	sticking is logged on the new batch at once, so it counts from what went in.
+	"""
+	_guard("Propagation Batch", "create")
+	d = frappe.get_doc("Daily Propagation Log", log)
+	if d.activity_type != "Cutting":
+		frappe.throw(_("{0} is not a cutting log.").format(d.name))
+	if d.stuck_into:
+		frappe.throw(_("These cuttings are already stuck, in {0}.").format(d.stuck_into))
+	cut = cint(d.qty_done_today)
+	qty = cint(qty) or cut
+	if qty <= 0:
+		frappe.throw(_("Nothing to stick."))
+	if qty > cut:
+		frappe.throw(_("{0} stems were cut. {1} cannot be stuck from them.").format(cut, qty))
+	mother = frappe.get_doc("Propagation Batch", d.propagation_batch)
+
+	protocol = None
+	if mother.propagation_protocol:
+		src = frappe.db.get_value("Propagation Protocol", mother.propagation_protocol,
+		                          ["source_version", "source_way"], as_dict=True)
+		if src and src.source_version:
+			protocol = frappe.db.get_value("Propagation Protocol", {
+				"source_version": src.source_version,
+				"source_way": "%s cuttings" % src.source_way, "status": "Active"}, "name")
+	if not protocol:
+		protocol = frappe.db.get_value("Propagation Protocol", {
+			"variety": mother.variety, "route": pm.CUTTINGS_ROUTE, "status": "Active"}, "name")
+
+	b = frappe.new_doc("Propagation Batch")
+	b.variety = mother.variety
+	b.from_batch = mother.name
+	b.propagation_protocol = protocol
+	b.propagation_method = None if protocol else pm.CUTTINGS_ROUTE
+	b.start_date = getdate(start_date or d.log_date or today())
+	b.total_cuttings_planned = qty
+	b.propagation_unit = propagation_unit or mother.propagation_unit
+	b.company = mother.company
+	b.seedling_request = mother.seedling_request
+	b.insert()
+	b.submit()
+
+	stuck = frappe.new_doc("Daily Propagation Log")
+	stuck.propagation_batch = b.name
+	stuck.activity_type = "Sticking"
+	stuck.log_date = b.start_date
+	stuck.qty_done_today = qty
+	stuck.observations = _("Cuttings off {0}").format(mother.name)
+	stuck.insert()
+
+	frappe.db.set_value("Daily Propagation Log", d.name, "stuck_into", b.name)
+	return {"batch": b.name, "protocol": protocol, "route": b.propagation_method,
+	        "stage": frappe.db.get_value("Propagation Batch", b.name, "current_stage"),
+	        "stuck": qty, "from": mother.name}

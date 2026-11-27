@@ -20,6 +20,7 @@
   "current_stage",
   "section_break_source",
   "mother_block",
+  "from_batch",
   "seedling_request",
   "plant_consignment",
   "consignment_code",
@@ -160,6 +161,13 @@
    "fieldtype": "Link",
    "label": "Mother Block",
    "options": "Mother Block"
+  },
+  {
+   "fieldname": "from_batch",
+   "fieldtype": "Link",
+   "label": "Cut from",
+   "options": "Propagation Batch",
+   "read_only": 1
   },
   {
    "fieldname": "seedling_request",
@@ -480,7 +488,7 @@
  "index_web_pages_for_search": 1,
  "is_submittable": 1,
  "links": [],
- "modified": "2026-11-28 15:00:00.000000",
+ "modified": "2026-11-28 18:00:00.000000",
  "modified_by": "Administrator",
  "module": "Upande Propagation",
  "name": "Propagation Batch",

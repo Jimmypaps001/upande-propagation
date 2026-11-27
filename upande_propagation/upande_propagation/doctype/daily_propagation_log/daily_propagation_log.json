@@ -20,22 +20,23 @@
   "logged_by",
   "counts_section",
   "qty_done_today",
+  "stuck_into",
   "cumulative_qty",
   "column_break_c1",
   "mortality_today",
   "surviving_qty",
-  "disease_section",
-  "disease",
-  "severity",
-  "column_break_dis",
-  "affected_qty",
-  "treatment_applied",
   "details_section",
   "greenhouse",
   "weather_conditions",
   "column_break_d1",
   "observations",
-  "photo"
+  "photo",
+  "disease_section",
+  "disease",
+  "severity",
+  "column_break_dis",
+  "affected_qty",
+  "treatment_applied"
  ],
  "fields": [
   {
@@ -130,6 +131,14 @@
    "fieldtype": "Int",
    "in_list_view": 1,
    "label": "Qty Done Today"
+  },
+  {
+   "fieldname": "stuck_into",
+   "fieldtype": "Link",
+   "label": "Stuck into",
+   "options": "Propagation Batch",
+   "read_only": 1,
+   "depends_on": "eval:doc.activity_type=='Cutting'"
   },
   {
    "fieldname": "cumulative_qty",
@@ -227,7 +236,7 @@
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-11-28 15:00:00.000000",
+ "modified": "2026-11-28 18:00:00.000000",
  "modified_by": "Administrator",
  "module": "Upande Propagation",
  "name": "Daily Propagation Log",

@@ -590,3 +590,11 @@ def lift_trough(setting, lift_no, plants_taken, lift_date=None, destination=None
 	        "remaining": cint(doc.plants_remaining),
 	        "frees": str(doc.freed_on or ""),
 	        "variance": cint(row.variance), "fed_to_plan": fed}
+
+
+@frappe.whitelist()
+def stick_cuttings(log, qty=None, propagation_unit=None, start_date=None):
+	"""Stick the stems a Cutting log cut off a motherstock, as their own rooting batch."""
+	_guard()
+	return _ops.stick_cuttings(log=log, qty=qty, propagation_unit=propagation_unit,
+	                           start_date=start_date)
