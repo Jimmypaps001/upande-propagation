@@ -106,7 +106,6 @@
    "options": "Farm"
   },
   {
-   "description": "Where seedlings will be planted",
    "fieldname": "target_farm_block",
    "fieldtype": "Link",
    "label": "Target Farm Block",
@@ -163,7 +162,6 @@
   },
   {
    "allow_on_submit": 1,
-   "description": "Auto-calculated on full fulfilment",
    "fieldname": "days_to_fulfil",
    "fieldtype": "Int",
    "label": "Days to Fulfil",
@@ -192,7 +190,7 @@
  "index_web_pages_for_search": 1,
  "is_submittable": 1,
  "links": [],
- "modified": "2026-06-04 07:30:09.187388",
+ "modified": "2026-11-28 15:00:00.000000",
  "modified_by": "Administrator",
  "module": "Upande Propagation",
  "name": "Seedling Request",

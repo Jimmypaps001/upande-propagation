@@ -59,7 +59,6 @@
    "reqd": 1
   },
   {
-   "description": "Automatically captured when the entry is submitted",
    "fieldname": "harvest_datetime",
    "fieldtype": "Datetime",
    "in_list_view": 1,
@@ -68,7 +67,6 @@
   },
   {
    "allow_on_submit": 1,
-   "description": "Batch these cuttings were stuck into",
    "fieldname": "propagation_batch",
    "fieldtype": "Link",
    "label": "Propagation Batch",
@@ -89,7 +87,7 @@
  "index_web_pages_for_search": 1,
  "is_submittable": 1,
  "links": [],
- "modified": "2026-06-04 07:30:17.005654",
+ "modified": "2026-11-28 15:00:00.000000",
  "modified_by": "Administrator",
  "module": "Upande Propagation",
  "name": "Budwood Harvest",

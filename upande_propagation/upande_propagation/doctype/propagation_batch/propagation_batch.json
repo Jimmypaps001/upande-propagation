@@ -33,11 +33,15 @@
   "grafting_failure_count",
   "grafting_success_rate",
   "section_break_quantities",
+  "plants_wanted",
+  "stems_needed",
   "total_cuttings_planned",
   "total_cuttings_actual",
   "total_cuttings_received",
   "column_break_qty",
   "total_mortality",
+  "total_refilled",
+  "total_stems_cut",
   "total_survived",
   "available_to_dispatch",
   "total_dispatched",
@@ -152,14 +156,12 @@
    "label": "Source & Materials"
   },
   {
-   "description": "Source of cuttings",
    "fieldname": "mother_block",
    "fieldtype": "Link",
    "label": "Mother Block",
    "options": "Mother Block"
   },
   {
-   "description": "The request this batch is fulfilling",
    "fieldname": "seedling_request",
    "fieldtype": "Link",
    "label": "Seedling Request",
@@ -169,8 +171,7 @@
    "fieldname": "plant_consignment",
    "fieldtype": "Link",
    "label": "Plant Consignment",
-   "options": "Plant Consignment",
-   "description": "The delivery these plants came in on. The batch takes its number from it so the farm can trace a failure back to a lorry."
+   "options": "Plant Consignment"
   },
   {
    "fieldname": "consignment_code",
@@ -184,14 +185,12 @@
    "fieldtype": "Column Break"
   },
   {
-   "description": "Bill of Materials for this variety",
    "fieldname": "bom",
    "fieldtype": "Link",
    "label": "BOM",
    "options": "BOM"
   },
   {
-   "description": "MR for propagation materials",
    "fieldname": "material_request",
    "fieldtype": "Link",
    "label": "Material Request",
@@ -211,7 +210,6 @@
   },
   {
    "allow_on_submit": 1,
-   "description": "Successful unions",
    "fieldname": "grafting_success_count",
    "fieldtype": "Int",
    "label": "Grafting Success Count"
@@ -239,26 +237,36 @@
    "label": "Quantities & Mortality"
   },
   {
+   "fieldname": "plants_wanted",
+   "fieldtype": "Int",
+   "label": "Plants wanted",
+   "non_negative": 1
+  },
+  {
+   "fieldname": "stems_needed",
+   "fieldtype": "Int",
+   "label": "Stems needed",
+   "read_only": 1
+  },
+  {
    "fieldname": "total_cuttings_planned",
    "fieldtype": "Int",
-   "label": "Total Cuttings Planned",
+   "label": "Plants to put in",
    "reqd": 1
   },
   {
    "allow_on_submit": 1,
    "default": "0",
-   "description": "Sum from daily logs",
    "fieldname": "total_cuttings_actual",
    "fieldtype": "Int",
-   "label": "Total Cuttings Actual",
+   "label": "Put in",
    "read_only": 1
   },
   {
    "allow_on_submit": 1,
-   "description": "Stems booked into this batch by submitted Budwood Harvests",
    "fieldname": "total_cuttings_received",
    "fieldtype": "Int",
-   "label": "Total Cuttings Received",
+   "label": "Received",
    "read_only": 1
   },
   {
@@ -270,22 +278,32 @@
    "default": "0",
    "fieldname": "total_mortality",
    "fieldtype": "Int",
-   "label": "Total Mortality",
+   "label": "Died",
+   "read_only": 1
+  },
+  {
+   "fieldname": "total_refilled",
+   "fieldtype": "Int",
+   "label": "Refilled",
+   "read_only": 1
+  },
+  {
+   "fieldname": "total_stems_cut",
+   "fieldtype": "Int",
+   "label": "Stems cut",
    "read_only": 1
   },
   {
    "allow_on_submit": 1,
    "default": "0",
-   "description": "Actual cuttings minus mortality",
    "fieldname": "total_survived",
    "fieldtype": "Int",
-   "label": "Total Survived",
+   "label": "Standing",
    "read_only": 1
   },
   {
    "allow_on_submit": 1,
    "default": "0",
-   "description": "Survived minus already dispatched",
    "fieldname": "available_to_dispatch",
    "fieldtype": "Int",
    "label": "Available to Dispatch",
@@ -306,7 +324,6 @@
   },
   {
    "allow_on_submit": 1,
-   "description": "Survived / Actual cuttings",
    "fieldname": "success_rate",
    "fieldtype": "Percent",
    "label": "Success Rate %",
@@ -314,7 +331,6 @@
   },
   {
    "allow_on_submit": 1,
-   "description": "Strong root, vigorous shoot",
    "fieldname": "grade_a_count",
    "fieldtype": "Int",
    "label": "Grade A Count"
@@ -325,14 +341,12 @@
   },
   {
    "allow_on_submit": 1,
-   "description": "Adequate but smaller",
    "fieldname": "grade_b_count",
    "fieldtype": "Int",
    "label": "Grade B Count"
   },
   {
    "allow_on_submit": 1,
-   "description": "Alive but too weak",
    "fieldname": "cull_count",
    "fieldtype": "Int",
    "label": "Culls Count"
@@ -344,14 +358,12 @@
    "label": "Treatment & Environment"
   },
   {
-   "description": "Hormone product used",
    "fieldname": "rooting_hormone",
    "fieldtype": "Link",
    "label": "Rooting Hormone",
    "options": "Item"
   },
   {
-   "description": "e.g. 2000 ppm IBA",
    "fieldname": "hormone_concentration",
    "fieldtype": "Data",
    "label": "Hormone Concentration"
@@ -361,13 +373,11 @@
    "fieldtype": "Column Break"
   },
   {
-   "description": "e.g. 50/50 perlite/peat",
    "fieldname": "rooting_medium",
    "fieldtype": "Data",
    "label": "Rooting Medium"
   },
   {
-   "description": "Greenhouse/unit where propagation is done",
    "fieldname": "propagation_unit",
    "fieldtype": "Link",
    "label": "Propagation Unit",
@@ -381,7 +391,6 @@
   },
   {
    "allow_on_submit": 1,
-   "description": "From BOM",
    "fieldname": "material_cost",
    "fieldtype": "Currency",
    "label": "Material Cost",
@@ -389,7 +398,6 @@
   },
   {
    "allow_on_submit": 1,
-   "description": "Per-plant royalty \u00d7 actual cuttings",
    "fieldname": "royalty_cost",
    "fieldtype": "Currency",
    "label": "Royalty Cost",
@@ -472,7 +480,7 @@
  "index_web_pages_for_search": 1,
  "is_submittable": 1,
  "links": [],
- "modified": "2026-11-28 09:00:00.000000",
+ "modified": "2026-11-28 15:00:00.000000",
  "modified_by": "Administrator",
  "module": "Upande Propagation",
  "name": "Propagation Batch",

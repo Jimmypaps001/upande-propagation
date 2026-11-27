@@ -33,7 +33,6 @@
    "unique": 1
   },
   {
-   "description": "Greenhouse / Farm section",
    "fieldname": "location",
    "fieldtype": "Link",
    "label": "Location",
@@ -66,7 +65,6 @@
    "label": "Block Details"
   },
   {
-   "description": "Number of mother plants in this block",
    "fieldname": "plant_count",
    "fieldtype": "Int",
    "label": "Plant Count"
@@ -87,7 +85,6 @@
   },
   {
    "default": "0",
-   "description": "Auto-updated from Propagation Batches",
    "fieldname": "total_cuttings_taken",
    "fieldtype": "Int",
    "label": "Total Cuttings Taken",
@@ -113,7 +110,7 @@
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-06-04 07:30:09.799600",
+ "modified": "2026-11-28 15:00:00.000000",
  "modified_by": "Administrator",
  "module": "Upande Propagation",
  "name": "Mother Block",

@@ -77,7 +77,6 @@
    "fieldtype": "Column Break"
   },
   {
-   "description": "The batch this trough is part of. One batch may be set into several troughs, on different days.",
    "fieldname": "propagation_batch",
    "fieldtype": "Link",
    "in_list_view": 1,
@@ -95,7 +94,6 @@
    "reqd": 1
   },
   {
-   "description": "What went into the trough. The protocol's lift table for this form says when it comes back out.",
    "fieldname": "form",
    "fieldtype": "Select",
    "label": "Set As",
@@ -115,14 +113,12 @@
    "reqd": 1
   },
   {
-   "description": "What the trough holds. A trough is planted full or not at all, so this is normally its whole capacity.",
    "fieldname": "plants",
    "fieldtype": "Int",
    "label": "Plants Set",
    "reqd": 1
   },
   {
-   "description": "Roots, plantlets or cuttings actually put in, where that differs from the plants they become.",
    "fieldname": "units",
    "fieldtype": "Int",
    "label": "Units Set"
@@ -145,7 +141,6 @@
    "read_only": 1
   },
   {
-   "description": "The version whose lift table dated the lifts below.",
    "fieldname": "crop_protocol_version",
    "fieldtype": "Link",
    "label": "Protocol Version",
@@ -199,14 +194,12 @@
   },
   {
    "allow_on_submit": 1,
-   "description": "The day the last lift was taken. Until then the trough is held and cannot take another setting.",
    "fieldname": "freed_on",
    "fieldtype": "Date",
    "label": "Trough Freed",
    "read_only": 1
   },
   {
-   "description": "The plan this setting answers, so it can be set against the troughs that plan asked for.",
    "fieldname": "production_plan",
    "fieldtype": "Link",
    "label": "Production Plan",
@@ -235,7 +228,7 @@
  "index_web_pages_for_search": 1,
  "is_submittable": 1,
  "links": [],
- "modified": "2026-11-02 00:00:00.000000",
+ "modified": "2026-11-28 15:00:00.000000",
  "modified_by": "Administrator",
  "module": "Upande Propagation",
  "name": "Trough Setting",

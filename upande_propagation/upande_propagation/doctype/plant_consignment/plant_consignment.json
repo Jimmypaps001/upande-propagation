@@ -55,8 +55,7 @@
    "label": "Consignment",
    "read_only": 1,
    "bold": 1,
-   "in_list_view": 1,
-   "description": "Year - ISO week - day of week, with Sunday as 01."
+   "in_list_view": 1
   },
   {
    "fieldname": "arrival_date",
@@ -79,22 +78,19 @@
    "fieldname": "purchase_order",
    "fieldtype": "Link",
    "label": "Purchase Order",
-   "options": "Purchase Order",
-   "description": "The order this delivery is against, e.g. an outside propagator's order for the plants it raised. The receipt is made against it and takes its rate."
+   "options": "Purchase Order"
   },
   {
    "fieldname": "supplier_delivery_note",
    "fieldtype": "Data",
    "label": "Supplier Delivery Note",
-   "description": "The waybill or delivery note number the supplier sent with it.",
    "allow_on_submit": 1
   },
   {
    "fieldname": "delivery_note_photo",
    "fieldtype": "Attach",
    "label": "Delivery Note Photo",
-   "allow_on_submit": 1,
-   "description": "A picture of the waybill the driver handed over. Sites that insist a goods receipt carries its paperwork will not let the stock through without it."
+   "allow_on_submit": 1
   },
   {
    "fieldname": "column_break_head",
@@ -122,15 +118,13 @@
    "label": "Form",
    "reqd": 1,
    "default": "Tissue Culture",
-   "options": "Tissue Culture\nRooted Cuttings\nUnrooted Cuttings\nRoots\nPlants\nSeeds",
-   "description": "What physically arrived. Tissue culture and roots start different work in the unit."
+   "options": "Tissue Culture\nRooted Cuttings\nUnrooted Cuttings\nRoots\nPlants\nSeeds"
   },
   {
    "fieldname": "propagation_plan",
    "fieldtype": "Link",
    "label": "Propagation Plan",
-   "options": "Summer Flower Propagation Plan",
-   "description": "Optional. Links the arrival to the plan that ordered it."
+   "options": "Summer Flower Propagation Plan"
   },
   {
    "fieldname": "section_break_qty",
@@ -166,15 +160,13 @@
    "fieldtype": "Link",
    "label": "Accepted Warehouse",
    "options": "Warehouse",
-   "reqd": 1,
-   "description": "Where the plants that pass the check are received."
+   "reqd": 1
   },
   {
    "fieldname": "rejected_warehouse",
    "fieldtype": "Link",
    "label": "Rejected Warehouse",
    "options": "Warehouse",
-   "description": "Required only if some of the delivery is turned away. It cannot be the accepted warehouse.",
    "allow_on_submit": 1
   },
   {
@@ -337,7 +329,7 @@
  ],
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-10-28 18:30:00.000000",
+ "modified": "2026-11-28 15:00:00.000000",
  "modified_by": "Administrator",
  "module": "Upande Propagation",
  "name": "Plant Consignment",

@@ -45,6 +45,7 @@ class PropagationBatch(Document):
 		self.set_from_consignment()
 		self.set_variety_name()
 		self.set_method()
+		self.set_material_needed()
 		self.set_batch_title()
 		self.validate_sources()
 		self.validate_quantities()
@@ -191,6 +192,16 @@ class PropagationBatch(Document):
 			if self.current_stage != COMPLETED and \
 					pm.stage_index(self.current_stage, pm.plan_of(self)) < 0:
 				self.current_stage = pm.first_stage(pm.plan_of(self), form)
+
+	def set_material_needed(self):
+		"""Plants wanted at the farm: what to put in, and the stems to get it from."""
+		if not cint(self.plants_wanted):
+			self.stems_needed = 0
+			return
+		need = pm.material_for(pm.plan_of(self), self.plants_wanted)
+		self.stems_needed = need["stems"]
+		if self.docstatus == 0:
+			self.total_cuttings_planned = need["put_in"]
 
 	def set_variety_name(self):
 		if self.variety and not self.variety_name:
@@ -357,6 +368,9 @@ def recalculate_batch(batch_name, update_seedling_request=True):
 		fields=["activity_type", "qty_done_today", "mortality_today"],
 	)
 	mortality = sum(cint(log.mortality_today) for log in logs)
+	adds = {a.name for a in pm.activities() if cint(a.get("adds_plants"))}
+	refilled = sum(cint(log.qty_done_today) for log in logs if log.activity_type in adds)
+	stems_cut = sum(cint(log.qty_done_today) for log in logs if log.activity_type == "Cutting")
 
 	# What was put in is the truth once logged -- cuttings taken, seeds sown,
 	# plantlets stuck, whichever the method counts first -- otherwise the stems
@@ -378,7 +392,8 @@ def recalculate_batch(batch_name, update_seedling_request=True):
 	)
 
 	base = actual or received
-	survived = max(0, base - mortality)
+	# A refill puts plants back where others died; they stand like the rest.
+	survived = max(0, base + refilled - mortality)
 	available = max(0, survived - dispatched)
 
 	denominator = base or cint(batch.total_cuttings_planned)
@@ -391,6 +406,8 @@ def recalculate_batch(batch_name, update_seedling_request=True):
 			"total_cuttings_received": received,
 			"total_cuttings_actual": actual,
 			"total_mortality": mortality,
+			"total_refilled": refilled,
+			"total_stems_cut": stems_cut,
 			"total_survived": survived,
 			"total_dispatched": dispatched,
 			"available_to_dispatch": available,
@@ -435,6 +452,7 @@ def refresh_log_running_totals(batch_name):
 	base_activity = next((a for a in pm.count_activities(method) if a in logged), None)
 	fallback_base = cint(frappe.db.get_value("Propagation Batch", batch_name, "total_cuttings_received"))
 
+	adds = {a.name for a in pm.activities() if cint(a.get("adds_plants"))}
 	per_activity = {}
 	base = 0
 	mortality_so_far = 0
@@ -443,6 +461,8 @@ def refresh_log_running_totals(batch_name):
 		per_activity[log.activity_type] = cumulative
 		if log.activity_type == base_activity:
 			base += cint(log.qty_done_today)
+		if log.activity_type in adds:
+			mortality_so_far -= cint(log.qty_done_today)
 		mortality_so_far += cint(log.mortality_today)
 
 		frappe.db.set_value(
@@ -462,6 +482,17 @@ def update_request(seedling_request):
 	)
 
 	update_fulfilment(seedling_request)
+
+
+def add_to_stage(batch_name, qty):
+	"""Refilled plants join the stage the batch is at."""
+	batch = frappe.get_doc("Propagation Batch", batch_name)
+	row = next((r for r in batch.stages if r.stage == batch.current_stage and not r.end_date), None)
+	if not row or cint(qty) <= 0:
+		return
+	row.qty_entered = cint(row.qty_entered) + cint(qty)
+	batch.flags.ignore_permissions = True
+	batch.save()
 
 
 def maybe_advance_stage(batch_name, stage, on_date=None, qty=None):
@@ -491,6 +522,10 @@ def _move_to_stage(batch, stage, on_date=None, qty=None, notes=None):
 			break
 
 	moving_qty = cint(qty) if qty is not None else cint(batch.total_survived)
+	# A count can be of something other than the plants -- stems cut off a
+	# motherstock -- and never moves more plants than the stage holds.
+	if open_row and cint(open_row.qty_entered) and moving_qty > cint(open_row.qty_entered):
+		moving_qty = cint(open_row.qty_entered)
 	if open_row:
 		open_row.end_date = on_date
 		open_row.qty_exited = moving_qty or cint(open_row.qty_entered)

@@ -18,6 +18,8 @@ Most functions here take a `plan`: the name of a protocol or of a route,
 whichever the batch follows (see plan_of).
 """
 
+import math
+
 import frappe
 from frappe import _
 from frappe.utils import cint, flt, getdate, today
@@ -126,7 +128,8 @@ def activities():
 		return []
 	return frappe.get_all(
 		"Propagation Activity", filters={"disabled": 0},
-		fields=["name", "starts_count", "always_allowed", "is_scouting", "records_losses"],
+		fields=["name", "starts_count", "always_allowed", "is_scouting", "records_losses",
+		        "adds_plants"],
 		order_by="creation asc")
 
 
@@ -280,8 +283,8 @@ def check_stage_rows(doc):
 				r.loss_pct = flt(stage.default_loss_pct)
 			if not cint(r.can_dispatch):
 				r.can_dispatch = cint(stage.can_dispatch)
-	if not any(cint(r.can_dispatch) for r in doc.stages):
-		doc.stages[-1].can_dispatch = 1
+	# A route with no stage plants may leave from is a motherstock: what leaves
+	# it is cuttings, not its plants.
 
 	week, alive, total = 0, 100.0, None
 	for r in doc.stages:
@@ -295,6 +298,51 @@ def check_stage_rows(doc):
 			r.plants_left_pct = flt(alive, 2)
 	doc.total_weeks = total if total is not None else week
 	doc.survival_pct = flt(alive, 2)
+
+
+# ------------------------------------------------------------- how much
+GRAFT_OR_CUT = ("Grafting Count", "Cutting")
+
+
+def material_for(plan, plants):
+	"""What to put in, and how many stems, for this many plants ready for the farm.
+
+	Every stage's loss comes off on the way, so more goes in than comes out.
+	Where the plan grafts or cuts from stems, each stem gives its eyes, and the
+	stems are worked from the grafts (or cuttings) needed at that stage.
+	"""
+	plants = cint(plants)
+	if plants <= 0:
+		return {"put_in": 0, "stems": 0}
+	rows = list(_rows(plan))
+	ready = first_dispatchable(plan)
+	upto = []
+	for r in rows:
+		upto.append(r)
+		if r.stage == ready:
+			break
+
+	def keep(from_row):
+		k = 1.0
+		for r in upto[from_row:]:
+			k *= (100.0 - flt(r.loss_pct)) / 100.0
+		return k
+
+	whole = keep(0)
+	out = {"put_in": int(math.ceil(plants / whole)) if whole > 0 else 0, "stems": 0}
+	eyes = flt(frappe.db.get_value(PROTOCOL, plan, "eyes_per_stem")) if _exists(PROTOCOL, plan) else 0
+	if eyes > 0:
+		at = next((i for i, r in enumerate(upto) if r.count_activity in GRAFT_OR_CUT), 0)
+		k = keep(at)
+		if k > 0:
+			out["stems"] = int(math.ceil(math.ceil(plants / k) / eyes))
+	return out
+
+
+@frappe.whitelist()
+def material_needed(plan, plants):
+	frappe.has_permission("Propagation Batch", "read", throw=True)
+	return material_for(plan, plants)
 
 
 # ------------------------------------------------------------ for the forms

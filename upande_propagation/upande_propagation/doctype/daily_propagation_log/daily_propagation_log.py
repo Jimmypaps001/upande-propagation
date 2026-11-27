@@ -27,12 +27,19 @@ class DailyPropagationLog(Document):
 	def on_update(self):
 		# Runs on insert and on update: the batch totals are derived from its logs.
 		recalculate_batch(self.propagation_batch)
+		if cint(frappe.db.get_value("Propagation Activity", self.activity_type, "adds_plants")):
+			from upande_propagation.upande_propagation.doctype.propagation_batch.propagation_batch import (
+				add_to_stage,
+			)
+
+			add_to_stage(self.propagation_batch, self.qty_done_today)
 		method = pm.plan_of(frappe.db.get_value("Propagation Batch", self.propagation_batch,
 		                                   ["propagation_protocol", "propagation_method"], as_dict=True))
 		maybe_advance_stage(
 			self.propagation_batch,
 			pm.activity_stage(self.activity_type, method),
 			on_date=self.log_date,
+			qty=cint(self.qty_done_today) or None,
 		)
 		self.load_running_totals()
 

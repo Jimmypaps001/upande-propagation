@@ -25,6 +25,7 @@
   "section_expected",
   "total_weeks",
   "survival_pct",
+  "eyes_per_stem",
   "column_break_2",
   "grade_a_pct",
   "grade_b_pct",
@@ -173,6 +174,11 @@
    "read_only": 1
   },
   {
+   "fieldname": "eyes_per_stem",
+   "fieldtype": "Float",
+   "label": "Eyes per stem"
+  },
+  {
    "fieldname": "column_break_2",
    "fieldtype": "Column Break",
    "label": ""
@@ -234,7 +240,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-11-28 12:00:00.000000",
+ "modified": "2026-11-28 15:00:00.000000",
  "modified_by": "Administrator",
  "module": "Upande Propagation",
  "name": "Propagation Protocol",

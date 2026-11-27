@@ -212,7 +212,10 @@ def _verdict(doc, activity, here, form, version, stages, steps, spec, on_date,
 		        "next_allowed_on": None}
 
 	# 2. What arrived. A rooted cutting has been stuck already, by the supplier.
-	if form and activity in FORM_ALREADY_DONE.get(form, ()):
+	# Unless the batch's own route does that work: tissue culture grown on into
+	# motherstock is cut, though it arrived as tissue culture.
+	if form and activity in FORM_ALREADY_DONE.get(form, ()) and \
+			not pm.activity_stage(activity, method):
 		return {"allowed": False,
 		        "reason": _("This batch came in as {0}, so {1} was done before it "
 		                    "reached us.").format(form.lower(), activity.lower()),

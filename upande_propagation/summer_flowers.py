@@ -103,17 +103,30 @@ def ways_of(v):
 		route = (way.route if way and way.route
 		         else known.get(tuple(names)) or " → ".join(names))
 		unit = []
+		mother = False
 		for st, steps in chain:
 			if st.stage not in _unit_stages([st.stage]):
 				continue
-			unit.append({"stage": st.stage, "weeks": cp.block_weeks(st, steps),
-			             "loss_pct": flt(st.get("loss_pct"))})
-			if _kind(st.stage) == "Motherstock" and "Rooting" not in names:
-				unit.append({"stage": "Rooting", "loss_pct": 0.0, "from_cuttings": 1,
-				             "weeks": cint(v.get("sticking_to_planting_weeks"))})
+			weeks, loss = cp.block_weeks(st, steps), flt(st.get("loss_pct"))
+			if _kind(st.stage) == "Motherstock":
+				# Plantlets into trays, then pots, then cut for as long as the
+				# motherstock lives. What leaves is cuttings, not these plants.
+				mother = True
+				tray, pot = cint(v.get("weeks_on_tray")), cint(v.get("weeks_on_pot"))
+				if not (tray or pot):
+					tray = weeks
+				unit += [{"stage": "Tray", "weeks": tray, "loss_pct": loss},
+				         {"stage": "Pot", "weeks": pot, "loss_pct": 0.0},
+				         {"stage": "Cutting", "loss_pct": 0.0,
+				          "weeks": cint(v.get("motherstock_life_weeks"))}]
+			elif names[0] == "TC" and st.stage in ("Rooting", "Propagation"):
+				# Tissue culture stays in its trays until it is planted out.
+				unit.append({"stage": "Tray", "weeks": weeks, "loss_pct": loss})
+			else:
+				unit.append({"stage": st.stage, "weeks": weeks, "loss_pct": loss})
 		lifts = _lifts(v, names)
 		note = None
-		if unit:
+		if unit and not mother:
 			first = min((cint(x.get("weeks_after")) for x in lifts), default=None)
 			bench = sum(cint(u["weeks"]) for u in unit)
 			if first is not None and first != bench:
@@ -150,13 +163,11 @@ def _ensure_stage(name, order):
 def _count_activity(row, first, entry):
 	"""What is counted to say a batch has reached this stage."""
 	stage = row["stage"]
-	if stage == "Ready for Dispatch":
-		return "Dispatch Count"
-	if row.get("from_cuttings"):
-		# Cuttings off the motherstock, stuck to root: these are the plants
-		# the farm gets, so the batch counts from them.
-		return "Cutting"
-	if first and _kind(stage) != "Motherstock":
+	fixed = {"Ready for Dispatch": "Dispatch Count", "Pot": "Potting Count",
+	         "Cutting": "Cutting"}
+	if stage in fixed:
+		return fixed[stage]
+	if first:
 		return "Sowing" if entry == "Seeds" else "Sticking"
 	name = "%s Count" % stage
 	if not frappe.db.exists("Propagation Activity", name):

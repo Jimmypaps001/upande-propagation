@@ -120,6 +120,19 @@ frappe.ui.form.on("Propagation Batch", {
 		});
 	},
 
+	plants_wanted(frm) {
+		const plan = frm.doc.propagation_protocol || frm.doc.propagation_method;
+		if (!plan || !frm.doc.plants_wanted) return;
+		frappe.call({
+			method: "upande_propagation.methods.material_needed",
+			args: { plan, plants: frm.doc.plants_wanted },
+		}).then((r) => {
+			const m = r.message || {};
+			frm.set_value("stems_needed", m.stems || 0);
+			if (frm.doc.docstatus === 0 && m.put_in) frm.set_value("total_cuttings_planned", m.put_in);
+		});
+	},
+
 	propagation_protocol(frm) {
 		if (frm.doc.docstatus !== 0 || !frm.doc.propagation_protocol) return;
 		frappe.db.get_value("Propagation Protocol", frm.doc.propagation_protocol, "route").then((r) => {

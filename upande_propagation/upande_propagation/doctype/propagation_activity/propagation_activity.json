@@ -11,6 +11,7 @@
   "column_break_1",
   "is_scouting",
   "records_losses",
+  "adds_plants",
   "disabled"
  ],
  "fields": [
@@ -50,6 +51,11 @@
    "label": "Records losses"
   },
   {
+   "fieldname": "adds_plants",
+   "fieldtype": "Check",
+   "label": "Adds plants"
+  },
+  {
    "fieldname": "disabled",
    "fieldtype": "Check",
    "label": "Disabled"
@@ -57,7 +63,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-11-27 09:00:00.000000",
+ "modified": "2026-11-28 15:00:00.000000",
  "modified_by": "Administrator",
  "module": "Upande Propagation",
  "name": "Propagation Activity",

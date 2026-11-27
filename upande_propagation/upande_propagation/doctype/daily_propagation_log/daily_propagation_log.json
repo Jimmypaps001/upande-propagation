@@ -56,7 +56,6 @@
    "read_only": 1
   },
   {
-   "description": "Scan the batch QR code to auto-fill the batch",
    "fieldname": "scan_barcode",
    "fieldtype": "Data",
    "label": "Scan Batch QR Code",
@@ -127,14 +126,12 @@
    "label": "Counts"
   },
   {
-   "description": "Work done today. Leave at zero for a mortality count or a scouting round -- validate_counts already refuses a log that records neither work nor loss.",
    "fieldname": "qty_done_today",
    "fieldtype": "Int",
    "in_list_view": 1,
    "label": "Qty Done Today"
   },
   {
-   "description": "Auto-calculated running total",
    "fieldname": "cumulative_qty",
    "fieldtype": "Int",
    "label": "Cumulative Qty",
@@ -152,7 +149,6 @@
    "label": "Mortality/Loss Today"
   },
   {
-   "description": "How many are alive at end of day after losses",
    "fieldname": "surviving_qty",
    "fieldtype": "Int",
    "label": "Surviving Qty (end of day)"
@@ -217,7 +213,6 @@
   },
   {
    "depends_on": "eval:doc.activity_type=='Disease / Scouting'",
-   "description": "Showing symptoms. Not a mortality -- record deaths as mortality.",
    "fieldname": "affected_qty",
    "fieldtype": "Int",
    "label": "Plants affected"
@@ -232,7 +227,7 @@
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-11-27 09:00:00.000000",
+ "modified": "2026-11-28 15:00:00.000000",
  "modified_by": "Administrator",
  "module": "Upande Propagation",
  "name": "Daily Propagation Log",
