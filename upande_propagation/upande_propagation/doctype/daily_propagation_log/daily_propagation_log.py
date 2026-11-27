@@ -87,6 +87,11 @@ class DailyPropagationLog(Document):
 			)
 		if getdate(self.log_date) > getdate(today()):
 			frappe.throw(_("Log Date cannot be in the future."))
+		from upande_propagation import prop_settings as ps
+
+		back = cint(ps.value("max_backdate_days"))
+		if back and self.is_new() and (getdate(today()) - getdate(self.log_date)).days > back:
+			frappe.throw(_("Logs can go back {0} days at most (Propagation Settings).").format(back))
 
 	def validate_activity(self):
 		"""Only on a new log, and only on the activity actually chosen.

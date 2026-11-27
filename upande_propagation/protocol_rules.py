@@ -185,6 +185,12 @@ def _verdict(doc, activity, here, form, version, stages, steps, spec, on_date,
              always=DEFAULT_ALWAYS):
 	"""One activity, judged. Order matters: the clearest reason wins."""
 	if activity in always:
+		if cint(frappe.db.get_value("Propagation Activity", activity, "adds_plants")):
+			from upande_propagation import prop_settings as ps
+
+			if not ps.on("allow_refills"):
+				return {"allowed": False, "next_allowed_on": None,
+				        "reason": _("Refills are switched off in Propagation Settings.")}
 		return {"allowed": True, "reason": None, "next_allowed_on": None}
 
 	if cint(doc.docstatus) != 1:
@@ -204,7 +210,10 @@ def _verdict(doc, activity, here, form, version, stages, steps, spec, on_date,
 	target = pm.activity_stage(activity, method)
 	# The count of the next stage is how plants are moved into it, so that one
 	# is allowed and moves the batch on; anything further is running ahead.
-	if target and here >= 0 and pm.stage_index(target, method) > here + 1:
+	from upande_propagation import prop_settings as ps
+
+	ahead = 1 if ps.on("next_stage_count_moves") else 0
+	if target and here >= 0 and pm.stage_index(target, method) > here + ahead:
 		return {"allowed": False,
 		        "reason": _("{0} belongs to {1}. This batch is at {2} -- move it "
 		                    "forward first.").format(activity, target,

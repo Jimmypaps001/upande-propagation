@@ -120,7 +120,9 @@ class PlantConsignment(Document):
 
 	def set_defaults(self):
 		if not self.company:
-			self.company = frappe.defaults.get_user_default("Company")
+			from upande_propagation import prop_settings as ps
+
+			self.company = ps.value("default_company") or frappe.defaults.get_user_default("Company")
 		if not self.currency and self.company:
 			self.currency = frappe.get_cached_value("Company", self.company,
 			                                        "default_currency")

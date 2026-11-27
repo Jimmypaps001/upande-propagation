@@ -31,6 +31,7 @@ from upande_propagation.upande_propagation.doctype.plant_consignment import (
 )
 
 from upande_propagation import methods as _methods
+from upande_propagation import prop_settings as _settings
 
 DONE = "Completed"
 
@@ -428,6 +429,7 @@ def new_consignment(supplier, variety, qty_received, arrival_date=None,
                     unit=None, submit=1):
 	"""Record an arrival. It gets its consignment number here."""
 	_guard()
+	_settings.app_allows("app_new_consignment")
 	return _ops.new_consignment(
 		supplier=supplier, variety=variety, qty_received=qty_received,
 		arrival_date=arrival_date, form=form, warehouse=warehouse,
@@ -456,6 +458,7 @@ def create_batch(plant_consignment, qty=None, propagation_unit=None,
                  seedling_request=None, notes=None, submit=1):
 	"""Take a received consignment onto the bench."""
 	_guard()
+	_settings.app_allows("app_new_batch")
 	return _ops.create_batch(
 		plant_consignment=plant_consignment, qty=qty,
 		propagation_unit=propagation_unit, propagation_method=propagation_method,
@@ -468,6 +471,7 @@ def move_batches(batches, stage=None, on_date=None, propagation_unit=None,
                  notes=None):
 	"""Move one batch or a whole bench to the next stage, or into a trough."""
 	_guard()
+	_settings.app_allows("app_move_batches")
 	return _ops.move_batches(batches=batches, stage=stage, on_date=on_date,
 	                         propagation_unit=propagation_unit, notes=notes)
 
@@ -495,6 +499,7 @@ def dispatch_batch(propagation_batch, qty_dispatched, target_greenhouse=None,
                    submit=1):
 	"""Send seedlings to the farm, moving the stock with them."""
 	_guard()
+	_settings.app_allows("app_dispatch")
 	return _ops.dispatch_batch(
 		propagation_batch=propagation_batch, qty_dispatched=qty_dispatched,
 		target_greenhouse=target_greenhouse, farm=farm,
@@ -596,5 +601,51 @@ def lift_trough(setting, lift_no, plants_taken, lift_date=None, destination=None
 def stick_cuttings(log, qty=None, propagation_unit=None, start_date=None):
 	"""Stick the stems a Cutting log cut off a motherstock, as their own rooting batch."""
 	_guard()
+	_settings.app_allows("app_stick_cuttings")
 	return _ops.stick_cuttings(log=log, qty=qty, propagation_unit=propagation_unit,
 	                           start_date=start_date)
+
+
+# --------------------------------------------------------------- settings
+@frappe.whitelist()
+def settings():
+	"""What is switched on, and the site's defaults, as Propagation Settings has them."""
+	_guard()
+	return _settings.everything()
+
+
+# -------------------------------------------------------------- materials
+@frappe.whitelist()
+def batch_materials(batch):
+	"""A batch's materials: needed, requested, issued, and the requests made."""
+	_guard()
+	from upande_propagation import batch_materials as _bm
+
+	doc = frappe.get_doc("Propagation Batch", batch)
+	doc.check_permission("read")
+	return {
+		"rows": [{"item_code": r.item_code, "item_name": r.item_name, "uom": r.uom,
+		          "warehouse": r.warehouse, "needed": r.qty, "requested": r.requested_qty,
+		          "issued": r.issued_qty, "amount": r.amount} for r in doc.materials],
+		**_bm.materials(batch),
+	}
+
+
+@frappe.whitelist()
+def request_materials(batch, request_type=None, submit=0):
+	"""Raise a Material Request for what the batch still has to ask for."""
+	_guard()
+	_settings.app_allows("app_request_materials")
+	from upande_propagation import batch_materials as _bm
+
+	mr = frappe.get_doc(_bm.make_material_request(batch, request_type))
+	# The phone saves at once, so a line it cannot account for is said here.
+	missing = [r.item_code for r in mr.items if not r.get("expense_account")]
+	if missing and frappe.get_meta("Material Request Item").get_field("expense_account").reqd:
+		frappe.throw(_("No expense account for {0}. Set 'Expense materials to' in Propagation "
+		               "Settings, or an expense account on the item.").format(", ".join(missing)))
+	mr.insert()
+	if cint(submit):
+		mr.submit()
+	return {"material_request": mr.name, "docstatus": mr.docstatus,
+	        "items": [{"item_code": i.item_code, "qty": i.qty} for i in mr.items]}

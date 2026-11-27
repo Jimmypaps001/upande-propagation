@@ -43,6 +43,7 @@ frappe.ui.form.on("Propagation Batch", {
 
 	refresh(frm) {
 		frm.trigger("propagation_method");
+		frm.trigger("follow_settings");
 		frm.trigger("show_indicators");
 
 		if (frm.doc.docstatus !== 1) {
@@ -129,7 +130,7 @@ frappe.ui.form.on("Propagation Batch", {
 	request_materials(frm, type) {
 		const go = () => frappe.call({
 			method: "upande_propagation.batch_materials.make_material_request",
-			args: { batch: frm.doc.name, request_type: type || "Material Issue" },
+			args: { batch: frm.doc.name, request_type: type || null },
 		}).then((r) => {
 			const doc = frappe.model.sync(r.message)[0];
 			frappe.set_route("Form", doc.doctype, doc.name);
@@ -140,6 +141,19 @@ frappe.ui.form.on("Propagation Batch", {
 
 	request_purchase(frm) {
 		frm.events.request_materials(frm, "Purchase");
+	},
+
+	follow_settings(frm) {
+		// Propagation Settings decides which parts of the batch are used here.
+		frappe.call({ method: "upande_propagation.mobile.api.settings" }).then((r) => {
+			const st = r.message || {};
+			frm.toggle_display(["plants_wanted", "stems_needed"],
+				!!st.use_plants_wanted && (frm.doc.docstatus === 0 || !!frm.doc.plants_wanted));
+			if (frm.is_new()) {
+				if (!frm.doc.company && st.default_company) frm.set_value("company", st.default_company);
+				if (!frm.doc.propagation_unit && st.default_propagation_unit) frm.set_value("propagation_unit", st.default_propagation_unit);
+			}
+		});
 	},
 
 	raised_for(frm) {

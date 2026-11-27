@@ -41,6 +41,7 @@ class PropagationBatch(Document):
 		self.name = make_autoname(f"PB-{year}-W{week:02d}-.####")
 
 	def validate(self):
+		self.set_site_defaults()
 		self.set_iso_week_year()
 		self.set_from_consignment()
 		self.set_variety_name()
@@ -157,6 +158,14 @@ class PropagationBatch(Document):
 			return None
 		return frappe.db.get_value("Plant Consignment", self.plant_consignment, "form")
 
+	def set_site_defaults(self):
+		from upande_propagation import prop_settings as ps
+
+		if not self.company:
+			self.company = ps.value("default_company")
+		if not self.propagation_unit:
+			self.propagation_unit = ps.value("default_propagation_unit")
+
 	def set_raised_for(self):
 		"""What this batch is for: a plan, a seedling request, or the unit's own
 		initiative. Nothing here caps it -- a batch may do more than it was asked."""
@@ -209,13 +218,21 @@ class PropagationBatch(Document):
 				              "hormone_concentration", "rooting_medium"):
 					if not self.get(field) and p.get(field):
 						self.set(field, p.get(field))
+			from upande_propagation import prop_settings as ps
+
+			if ps.on("require_protocol") and not self.propagation_protocol:
+				frappe.throw(_("{0} has no active propagation protocol. Create one, or switch off "
+				               "'Batches need an active protocol' in Propagation Settings.").format(
+					frappe.bold(self.variety)))
 			if self.current_stage != COMPLETED and \
 					pm.stage_index(self.current_stage, pm.plan_of(self)) < 0:
 				self.current_stage = pm.first_stage(pm.plan_of(self), form)
 
 	def set_material_needed(self):
 		"""Plants wanted at the farm: what to put in, and the stems to get it from."""
-		if not cint(self.plants_wanted):
+		from upande_propagation import prop_settings as ps
+
+		if not cint(self.plants_wanted) or not ps.on("use_plants_wanted"):
 			self.stems_needed = 0
 			return
 		need = pm.material_for(pm.plan_of(self), self.plants_wanted)
@@ -227,20 +244,24 @@ class PropagationBatch(Document):
 		"""The protocol's inputs, scaled to the plants this batch puts in.
 
 		A row already requested keeps its quantity; anything added by hand stays."""
-		if self.docstatus != 0:
+		from upande_propagation import prop_settings as ps
+
+		if self.docstatus != 0 or not ps.on("materials_from_bom"):
 			return
 		if self.propagation_protocol:
 			self.bom = frappe.db.get_value("Propagation Protocol", self.propagation_protocol, "bom")
+		issue_from = ps.value("default_issue_warehouse")
 		for need in pm.inputs_for(self.bom, self.total_cuttings_planned):
 			row = next((r for r in self.get("materials") or [] if r.item_code == need["item_code"]), None)
 			if row:
 				if not flt(row.requested_qty):
 					row.qty = need["qty"]
-				row.warehouse = row.warehouse or need["warehouse"]
+				row.warehouse = row.warehouse or need["warehouse"] or issue_from
 			else:
 				self.append("materials", {"item_code": need["item_code"], "item_name": need["item_name"],
 				                          "uom": need["uom"], "qty": need["qty"],
-				                          "warehouse": need["warehouse"] or self.propagation_unit})
+				                          "warehouse": need["warehouse"] or issue_from
+				                          or self.propagation_unit})
 
 	def set_variety_name(self):
 		if self.variety and not self.variety_name:
