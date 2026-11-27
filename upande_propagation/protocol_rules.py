@@ -33,22 +33,26 @@ writing anything down.
 
 import frappe
 from frappe import _
-from frappe.utils import add_days, cint, flt, getdate, today
+from frappe.utils import add_days, cint, getdate, today
 
-from upande_propagation.upande_propagation.doctype.propagation_batch.propagation_batch import (
-	ACTIVITY_STAGE_MAP,
-	STAGE_SEQUENCE,
-	stage_index,
-)
+from upande_propagation import methods as pm
 
-ACTIVITIES = (
+# The activities a site starts with. The live list is Propagation Activity.
+DEFAULT_ACTIVITIES = (
 	"Cutting", "Sticking", "Germination Count", "Nursery Count",
 	"Hardening Count", "Dispatch Count", "Mortality Count", "Disease / Scouting",
 )
 
 # Activities that are a count of what is standing there. They are true whatever
 # the plants came from, so no route rule touches them.
-ALWAYS = ("Mortality Count", "Disease / Scouting")
+DEFAULT_ALWAYS = ("Mortality Count", "Disease / Scouting")
+
+
+def _activity_list():
+	rows = pm.activities()
+	if not rows:
+		return list(DEFAULT_ACTIVITIES), set(DEFAULT_ALWAYS)
+	return [r.name for r in rows], {r.name for r in rows if cint(r.always_allowed)}
 
 # Route stages that mean there IS something on this farm to cut from.
 CUTTING_SOURCES = ("Cuttings (Own)", "Motherstock", "Budwoods")
@@ -125,7 +129,8 @@ def batch_activities(batch, on_date=None):
 	doc = frappe.db.get_value(
 		"Propagation Batch", batch,
 		["name", "variety", "variety_name", "current_stage", "docstatus",
-		 "plant_consignment", "company", "propagation_unit"], as_dict=True)
+		 "plant_consignment", "company", "propagation_unit", "propagation_method"],
+		as_dict=True)
 	if not doc:
 		frappe.throw(_("No such batch: {0}").format(batch))
 
@@ -146,11 +151,12 @@ def batch_activities(batch, on_date=None):
 	if doc.plant_consignment:
 		form = frappe.db.get_value("Plant Consignment", doc.plant_consignment, "form")
 
-	here = stage_index(doc.current_stage)
+	here = pm.stage_index(doc.current_stage, doc.propagation_method)
+	names, always = _activity_list()
 	out = []
-	for activity in ACTIVITIES:
+	for activity in names:
 		verdict = _verdict(doc, activity, here, form, version, stages, steps,
-		                   spec, on_date)
+		                   spec, on_date, always)
 		out.append(dict(activity=activity, **verdict))
 
 	return {
@@ -158,6 +164,7 @@ def batch_activities(batch, on_date=None):
 		"variety": doc.variety,
 		"variety_name": doc.variety_name,
 		"current_stage": doc.current_stage,
+		"method": doc.propagation_method,
 		"consignment": doc.plant_consignment,
 		"form": form,
 		"protocol": version,
@@ -172,9 +179,10 @@ def batch_activities(batch, on_date=None):
 	}
 
 
-def _verdict(doc, activity, here, form, version, stages, steps, spec, on_date):
+def _verdict(doc, activity, here, form, version, stages, steps, spec, on_date,
+             always=DEFAULT_ALWAYS):
 	"""One activity, judged. Order matters: the clearest reason wins."""
-	if activity in ALWAYS:
+	if activity in always:
 		return {"allowed": True, "reason": None, "next_allowed_on": None}
 
 	if cint(doc.docstatus) != 1:
@@ -185,8 +193,13 @@ def _verdict(doc, activity, here, form, version, stages, steps, spec, on_date):
 	# 1. Where the batch actually is. Work can be caught up, never run ahead:
 	#    a hardening count on a batch still in callusing is a count of plants
 	#    that are not there.
-	target = ACTIVITY_STAGE_MAP.get(activity)
-	if target and here >= 0 and stage_index(target) > here:
+	method = doc.get("propagation_method")
+	if not pm.in_method(activity, method):
+		return {"allowed": False,
+		        "reason": _("{0} is not part of {1}.").format(activity, method),
+		        "next_allowed_on": None}
+	target = pm.activity_stage(activity, method)
+	if target and here >= 0 and pm.stage_index(target, method) > here:
 		return {"allowed": False,
 		        "reason": _("{0} belongs to {1}. This batch is at {2} -- move it "
 		                    "forward first.").format(activity, target,
@@ -268,12 +281,13 @@ def stage_plan(batch):
 	"""
 	doc = frappe.db.get_value(
 		"Propagation Batch", batch,
-		["name", "variety", "current_stage", "start_date"], as_dict=True)
+		["name", "variety", "current_stage", "start_date", "propagation_method"],
+		as_dict=True)
 	if not doc:
 		frappe.throw(_("No such batch: {0}").format(batch))
 
-	settings = frappe.get_cached_doc("Propagation Settings")
-	expected = {r.stage: cint(r.expected_days) for r in (settings.stage_durations or [])}
+	method = doc.propagation_method
+	expected = pm.expected_days(method)
 	rows = {r.stage: r for r in frappe.get_all(
 		"Propagation Batch Stage",
 		filters={"parent": batch, "parenttype": "Propagation Batch"},
@@ -293,9 +307,9 @@ def stage_plan(batch):
 		"Hardening": cint(spec.get("hardening_weeks")) * 7 or None,
 	}
 
-	here = stage_index(doc.current_stage)
+	here = pm.stage_index(doc.current_stage, method)
 	ladder = []
-	for i, stage in enumerate(STAGE_SEQUENCE):
+	for i, stage in enumerate(pm.sequence(method)):
 		row = rows.get(stage)
 		ladder.append({
 			"stage": stage,
@@ -310,6 +324,6 @@ def stage_plan(batch):
 			"qty_entered": cint(row.qty_entered) if row else 0,
 			"qty_exited": cint(row.qty_exited) if row else 0,
 		})
-	return {"batch": batch, "current_stage": doc.current_stage,
+	return {"batch": batch, "current_stage": doc.current_stage, "method": method,
 	        "protocol": version, "ladder": ladder,
 	        "establishment_weeks": cint(spec.get("establishment_weeks")) if spec else 0}

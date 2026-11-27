@@ -7,43 +7,19 @@ from frappe.model.document import Document
 from frappe.model.naming import make_autoname
 from frappe.utils import cint, date_diff, flt, getdate, today
 
-# Ordered nursery pipeline. A batch only ever moves forward through this list;
-# "Completed" is the terminal state and is not part of the sequence.
-STAGE_SEQUENCE = [
-	"Cutting",
-	"Sticking",
-	"Callusing",
-	"Rooting",
-	"Nursery",
-	"Hardening",
-	"Ready for Dispatch",
-]
+from upande_propagation import methods as pm
 
-COMPLETED = "Completed"
-
-# Seedlings may leave the nursery from Hardening onwards.
-FIRST_DISPATCHABLE_STAGE = "Hardening"
-
-GRAFTED_METHODS = ("Grafting (T-bud)", "Grafting (Splice)", "Stenting")
-
-# Which pipeline stage a Daily Propagation Log implies. "Callusing" has no
-# matching activity type, so it is only reached via Advance Stage.
-ACTIVITY_STAGE_MAP = {
-	"Cutting": "Cutting",
-	"Sticking": "Sticking",
-	"Germination Count": "Rooting",
-	"Nursery Count": "Nursery",
-	"Hardening Count": "Hardening",
-	"Dispatch Count": "Ready for Dispatch",
-	"Mortality Count": None,
-}
+# The stage ladder now comes from each batch's Propagation Method; these names
+# are kept for code that still imports them and mean the old rose ladder.
+STAGE_SEQUENCE = list(pm.LEGACY_SEQUENCE)
+COMPLETED = pm.COMPLETED
+FIRST_DISPATCHABLE_STAGE = pm.LEGACY_FIRST_DISPATCHABLE
+GRAFTED_METHODS = pm.LEGACY_GRAFTED
+ACTIVITY_STAGE_MAP = dict(pm.LEGACY_ACTIVITY_STAGE, **{"Mortality Count": None})
 
 
-def stage_index(stage):
-	try:
-		return STAGE_SEQUENCE.index(stage)
-	except ValueError:
-		return -1
+def stage_index(stage, method=None):
+	return pm.stage_index(stage, method)
 
 
 class PropagationBatch(Document):
@@ -68,6 +44,7 @@ class PropagationBatch(Document):
 		self.set_iso_week_year()
 		self.set_from_consignment()
 		self.set_variety_name()
+		self.set_method()
 		self.set_batch_title()
 		self.validate_sources()
 		self.validate_quantities()
@@ -172,6 +149,20 @@ class PropagationBatch(Document):
 		)
 		refresh_batched(self.plant_consignment)
 
+	def _arrived_as(self):
+		if not self.plant_consignment:
+			return None
+		return frappe.db.get_value("Plant Consignment", self.plant_consignment, "form")
+
+	def set_method(self):
+		"""The method this batch follows, and where on it the batch starts."""
+		form = self._arrived_as()
+		if not self.propagation_method:
+			self.propagation_method = pm.method_for(self.variety, form)
+		if self.docstatus == 0 and self.current_stage != COMPLETED and \
+				pm.stage_index(self.current_stage, self.propagation_method) < 0:
+			self.current_stage = pm.first_stage(self.propagation_method, form)
+
 	def set_variety_name(self):
 		if self.variety and not self.variety_name:
 			self.variety_name = frappe.db.get_value("Item", self.variety, "item_name")
@@ -216,7 +207,7 @@ class PropagationBatch(Document):
 					_("Seedling Request {0} is cancelled.").format(frappe.bold(self.seedling_request))
 				)
 
-		if self.propagation_method in GRAFTED_METHODS:
+		if pm.needs_rootstock(self.propagation_method):
 			if not self.rootstock_variety:
 				frappe.throw(
 					_("Rootstock Variety is required for {0}.").format(frappe.bold(self.propagation_method))
@@ -255,7 +246,7 @@ class PropagationBatch(Document):
 		self.append(
 			"stages",
 			{
-				"stage": self.current_stage or STAGE_SEQUENCE[0],
+				"stage": self.current_stage or pm.sequence(self.propagation_method)[0],
 				"start_date": self.start_date or today(),
 				"qty_entered": cint(self.total_cuttings_received) or cint(self.total_cuttings_planned),
 				"moved_by": frappe.session.user,
@@ -263,7 +254,7 @@ class PropagationBatch(Document):
 		)
 
 	def validate_stages(self):
-		expected = get_expected_days()
+		expected = pm.expected_days(self.propagation_method)
 		seen = set()
 		for row in self.stages:
 			if row.stage in seen:
@@ -297,13 +288,9 @@ class PropagationBatch(Document):
 # ---------------------------------------------------------------------- rollups
 
 
-def get_expected_days():
-	"""Expected days per stage, from Propagation Settings."""
-	try:
-		settings = frappe.get_cached_doc("Propagation Settings")
-	except frappe.DoesNotExistError:
-		return {}
-	return {row.stage: cint(row.expected_days) for row in settings.stage_durations if row.stage}
+def get_expected_days(method=None):
+	"""Expected days per stage: the method's, else Propagation Settings'."""
+	return pm.expected_days(method)
 
 
 def recalculate_batch(batch_name, update_seedling_request=True):
@@ -340,13 +327,17 @@ def recalculate_batch(batch_name, update_seedling_request=True):
 		filters={"propagation_batch": batch_name},
 		fields=["activity_type", "qty_done_today", "mortality_today"],
 	)
-	cuttings = sum(cint(log.qty_done_today) for log in logs if log.activity_type == "Cutting")
-	stuck = sum(cint(log.qty_done_today) for log in logs if log.activity_type == "Sticking")
 	mortality = sum(cint(log.mortality_today) for log in logs)
 
-	# Cuttings taken is the truth once logged; otherwise fall back to what was
-	# stuck, then to the stems booked in from the mother blocks.
-	actual = cuttings or stuck or received
+	# What was put in is the truth once logged -- cuttings taken, seeds sown,
+	# plantlets stuck, whichever the method counts first -- otherwise the stems
+	# booked in from the mother blocks.
+	actual = 0
+	for activity in pm.count_activities(batch.propagation_method):
+		actual = sum(cint(log.qty_done_today) for log in logs if log.activity_type == activity)
+		if actual:
+			break
+	actual = actual or received
 
 	dispatched = sum(
 		cint(row.qty_dispatched)
@@ -409,7 +400,9 @@ def refresh_log_running_totals(batch_name):
 	if not logs:
 		return
 
-	base_activity = "Cutting" if any(log.activity_type == "Cutting" for log in logs) else "Sticking"
+	method = frappe.db.get_value("Propagation Batch", batch_name, "propagation_method")
+	logged = {log.activity_type for log in logs}
+	base_activity = next((a for a in pm.count_activities(method) if a in logged), None)
 	fallback_base = cint(frappe.db.get_value("Propagation Batch", batch_name, "total_cuttings_received"))
 
 	per_activity = {}
@@ -449,7 +442,8 @@ def maybe_advance_stage(batch_name, stage, on_date=None, qty=None):
 	batch = frappe.get_doc("Propagation Batch", batch_name)
 	if batch.docstatus != 1 or batch.current_stage == COMPLETED:
 		return
-	if stage_index(stage) <= stage_index(batch.current_stage):
+	method = batch.propagation_method
+	if pm.stage_index(stage, method) <= pm.stage_index(batch.current_stage, method):
 		return
 
 	_move_to_stage(batch, stage, on_date=on_date, qty=qty)
@@ -507,9 +501,14 @@ def advance_stage(batch, stage=None, qty=None, notes=None):
 	if doc.current_stage == COMPLETED:
 		frappe.throw(_("Batch {0} is already completed.").format(frappe.bold(batch)))
 
-	current = stage_index(doc.current_stage)
+	method = doc.propagation_method
+	seq = pm.sequence(method)
+	current = pm.stage_index(doc.current_stage, method)
 	if stage:
-		if stage_index(stage) <= current:
+		if pm.stage_index(stage, method) < 0:
+			frappe.throw(_("{0} is not a stage of {1}.").format(
+				frappe.bold(stage), frappe.bold(method or _("this batch"))))
+		if pm.stage_index(stage, method) <= current:
 			frappe.throw(
 				_("{0} is not ahead of the current stage {1}.").format(
 					frappe.bold(stage), frappe.bold(doc.current_stage)
@@ -517,9 +516,9 @@ def advance_stage(batch, stage=None, qty=None, notes=None):
 			)
 		target = stage
 	else:
-		if current >= len(STAGE_SEQUENCE) - 1:
+		if current >= len(seq) - 1:
 			frappe.throw(_("Batch is at the last stage. Use Complete Batch to close it."))
-		target = STAGE_SEQUENCE[current + 1]
+		target = seq[current + 1]
 
 	_move_to_stage(doc, target, qty=qty, notes=notes)
 	doc.save()

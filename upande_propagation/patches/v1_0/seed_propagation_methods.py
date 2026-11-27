@@ -1,0 +1,133 @@
+"""Stages, activities and starting methods, so a site works before anyone sets up a crop.
+
+Only what is missing is created; anything already there is left as the farm
+has it. The rose ladder the app always had becomes the method "Own-root
+Cutting", so batches already on a bench keep the stages they had.
+"""
+
+import frappe
+
+# name, type, occupies, can go to the farm, order
+STAGES = [
+	("Sowing", "Starting material", "Tray", 0, 10),
+	("Deflasking", "Starting material", "Tray", 0, 20),
+	("Cutting", "Starting material", "", 0, 30),
+	("Sticking", "Growing", "Trough", 0, 40),
+	("Germination", "Growing", "Tray", 0, 50),
+	("Acclimatisation", "Growing", "Tray", 0, 60),
+	("Callusing", "Growing", "Trough", 0, 70),
+	("Rooting", "Growing", "Trough", 0, 80),
+	("Rootstock Growing", "Growing", "Pot", 0, 90),
+	("Grafting", "Growing", "Pot", 0, 100),
+	("Potting", "Growing", "Pot", 0, 110),
+	("Nursery", "Growing", "Bed", 0, 120),
+	("Hardening", "Growing", "Bed", 1, 130),
+	("Ready for Dispatch", "Ready", "Bed", 1, 140),
+	("Completed", "Finished", "", 1, 999),
+]
+
+# name, counts what is put in, allowed at any stage, records a disease, records losses
+ACTIVITIES = [
+	("Cutting", 1, 0, 0, 0),
+	("Sticking", 1, 0, 0, 0),
+	("Sowing", 1, 0, 0, 0),
+	("Deflasking", 1, 0, 0, 0),
+	("Germination Count", 0, 0, 0, 0),
+	("Grafting Count", 0, 0, 0, 0),
+	("Potting Count", 0, 0, 0, 0),
+	("Nursery Count", 0, 0, 0, 0),
+	("Hardening Count", 0, 0, 0, 0),
+	("Dispatch Count", 0, 0, 0, 0),
+	("Mortality Count", 0, 1, 0, 1),
+	("Disease / Scouting", 0, 1, 1, 0),
+]
+
+ROSE_LADDER = [
+	("Cutting", "Cutting"),
+	("Sticking", "Sticking"),
+	("Callusing", None),
+	("Rooting", "Germination Count"),
+	("Nursery", "Nursery Count"),
+	("Hardening", "Hardening Count"),
+	("Ready for Dispatch", "Dispatch Count"),
+]
+
+# name, arrives as, default, grafted, [(stage, counted by)]
+METHODS = [
+	("Own-root Cutting", "", 1, 0, ROSE_LADDER),
+	("Grafting (T-bud)", "", 0, 1, ROSE_LADDER),
+	("Grafting (Splice)", "", 0, 1, ROSE_LADDER),
+	("Stenting", "", 0, 1, ROSE_LADDER),
+	("Tissue Culture Plantlets", "Tissue Culture", 1, 0, [
+		("Sticking", "Sticking"),
+		("Rooting", "Germination Count"),
+		("Hardening", "Hardening Count"),
+		("Ready for Dispatch", "Dispatch Count"),
+	]),
+	("Rooted Cuttings Bought In", "Rooted Cuttings", 1, 0, [
+		("Rooting", "Germination Count"),
+		("Nursery", "Nursery Count"),
+		("Hardening", "Hardening Count"),
+		("Ready for Dispatch", "Dispatch Count"),
+	]),
+	("Seed Raised", "", 0, 0, [
+		("Sowing", "Sowing"),
+		("Germination", "Germination Count"),
+		("Nursery", "Nursery Count"),
+		("Hardening", "Hardening Count"),
+		("Ready for Dispatch", "Dispatch Count"),
+	]),
+	("Grafted on Seedling Rootstock", "", 0, 1, [
+		("Sowing", "Sowing"),
+		("Germination", "Germination Count"),
+		("Rootstock Growing", "Potting Count"),
+		("Grafting", "Grafting Count"),
+		("Hardening", "Hardening Count"),
+		("Ready for Dispatch", "Dispatch Count"),
+	]),
+]
+
+
+def _settings_days():
+	try:
+		rows = frappe.get_all("Propagation Stage Duration",
+		                      filters={"parenttype": "Propagation Settings"},
+		                      fields=["stage", "expected_days"])
+	except Exception:
+		return {}
+	return {r.stage: r.expected_days for r in rows if r.stage}
+
+
+def execute():
+	if not frappe.db.table_exists("Propagation Stage"):
+		return
+	from upande_propagation.patches.v1_0.seed_propagation_settings import DEFAULT_DURATIONS
+
+	days = dict(DEFAULT_DURATIONS)
+	days.update(_settings_days())
+
+	for name, kind, occupies, dispatch, order in STAGES:
+		if frappe.db.exists("Propagation Stage", name):
+			continue
+		frappe.get_doc({
+			"doctype": "Propagation Stage", "stage_name": name, "stage_type": kind,
+			"occupies": occupies, "can_dispatch": dispatch, "sort_order": order,
+			"default_days": days.get(name) or 0,
+		}).insert(ignore_permissions=True)
+
+	for name, starts, always, scouting, losses in ACTIVITIES:
+		if frappe.db.exists("Propagation Activity", name):
+			continue
+		frappe.get_doc({
+			"doctype": "Propagation Activity", "activity_name": name, "starts_count": starts,
+			"always_allowed": always, "is_scouting": scouting, "records_losses": losses,
+		}).insert(ignore_permissions=True)
+
+	for name, arrives, default, grafted, ladder in METHODS:
+		if frappe.db.exists("Propagation Method", name):
+			continue
+		frappe.get_doc({
+			"doctype": "Propagation Method", "method_name": name, "arrives_as": arrives,
+			"is_default": default, "needs_rootstock": grafted,
+			"stages": [{"stage": s, "count_activity": a} for s, a in ladder],
+		}).insert(ignore_permissions=True)

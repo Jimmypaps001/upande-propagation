@@ -30,13 +30,8 @@ from upande_propagation.upande_propagation.doctype.plant_consignment import (
 	plant_consignment as _consignment,
 )
 
-# The order a batch moves through. Taken from the doctype, not re-typed: the
-# Select is the one true list and a copy here would drift from it.
-STAGE_ORDER = (
-	"Cutting", "Sticking", "Callusing", "Rooting",
-	"Nursery", "Hardening", "Ready for Dispatch", "Completed",
-)
-READY = "Ready for Dispatch"
+from upande_propagation import methods as _methods
+
 DONE = "Completed"
 
 
@@ -49,13 +44,12 @@ def _guard():
 					 frappe.PermissionError)
 
 
-def _stage_days():
-	"""Expected days per stage, as Propagation Settings has them."""
-	settings = frappe.get_single("Propagation Settings")
-	return {r.stage: cint(r.expected_days) for r in (settings.stage_durations or [])}
+def _stage_days(method=None):
+	"""Expected days per stage: the batch's method, else Propagation Settings."""
+	return _methods.expected_days(method)
 
 
-def _expected_delivery(batch, days):
+def _expected_delivery(batch, days=None):
 	"""When this batch should be ready to leave for the farm.
 
 	Counted forward from where the batch actually is, not from when it started:
@@ -65,14 +59,17 @@ def _expected_delivery(batch, days):
 	Returns None for a batch that is finished, because there is nothing left to
 	wait for, and for one whose stage is not in the ladder at all.
 	"""
+	method = batch.get("propagation_method")
+	order = _methods.sequence(method)
+	days = _methods.expected_days(method)
 	stage = batch.get("current_stage")
-	if not stage or stage == DONE or stage not in STAGE_ORDER:
+	if not stage or stage == DONE or stage not in order:
 		return None
-	if stage == READY:
+	if stage == order[-1]:
 		return {"date": str(getdate(today())), "days_out": 0, "basis": _("ready now")}
 
-	here = STAGE_ORDER.index(stage)
-	rest = STAGE_ORDER[here + 1:STAGE_ORDER.index(READY) + 1]
+	here = order.index(stage)
+	rest = order[here + 1:]
 
 	# How long this stage has already had. The stage row is the honest source;
 	# the batch start date is the fallback for a batch whose rows are thin.
@@ -139,12 +136,13 @@ def unit_overview(unit=None):
 	batches = frappe.get_all(
 		"Propagation Batch", filters=filters,
 		fields=["name", "batch_title", "variety", "variety_name", "current_stage",
+				"propagation_method",
 				"start_date", "iso_week", "iso_year", "propagation_unit",
 				"total_cuttings_actual", "total_survived", "total_mortality",
 				"available_to_dispatch", "success_rate", "seedling_request"],
 		order_by="start_date asc")
 
-	days = _stage_days()
+	days = None
 	for b in batches:
 		# The stage rows are needed for the date, and only for the date.
 		b["stages"] = frappe.get_all(
@@ -158,7 +156,7 @@ def unit_overview(unit=None):
 	capacity = cint(spec.get("capacity_plants"))
 
 	by_stage = []
-	for stage in STAGE_ORDER:
+	for stage in _methods.display_order():
 		at = [b for b in batches if b["current_stage"] == stage]
 		if at:
 			by_stage.append({
@@ -240,6 +238,7 @@ def batches(unit=None, stage=None, variety=None, include_completed=0, limit=100)
 	return frappe.get_all(
 		"Propagation Batch", filters=filters,
 		fields=["name", "batch_title", "variety", "variety_name", "current_stage",
+				"propagation_method",
 				"start_date", "propagation_unit", "total_survived",
 				"available_to_dispatch", "total_mortality", "success_rate"],
 		order_by="start_date desc", limit=cint(limit) or 100)
@@ -252,7 +251,7 @@ def batch_detail(batch):
 	out = _api.get_batch_detail(batch)
 	doc = out.get("batch")
 	payload = doc.as_dict() if hasattr(doc, "as_dict") else dict(doc or {})
-	out["expected_delivery"] = _expected_delivery(payload, _stage_days())
+	out["expected_delivery"] = _expected_delivery(payload)
 	out["qr"] = batch
 	return out
 
@@ -453,7 +452,7 @@ def check_consignment(consignment, accepted, rejected=0, readings=None,
 # --------------------------------------------------------------------- the work
 @frappe.whitelist()
 def create_batch(plant_consignment, qty=None, propagation_unit=None,
-                 propagation_method="Own-root Cutting", start_date=None,
+                 propagation_method=None, start_date=None,
                  seedling_request=None, notes=None, submit=1):
 	"""Take a received consignment onto the bench."""
 	_guard()

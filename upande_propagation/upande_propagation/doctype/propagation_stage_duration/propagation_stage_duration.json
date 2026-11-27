@@ -12,10 +12,10 @@
  "fields": [
   {
    "fieldname": "stage",
-   "fieldtype": "Select",
+   "fieldtype": "Link",
    "in_list_view": 1,
    "label": "Stage",
-   "options": "Cutting\nSticking\nCallusing\nRooting\nNursery\nHardening\nReady for Dispatch",
+   "options": "Propagation Stage",
    "reqd": 1
   },
   {
@@ -30,7 +30,7 @@
  "index_web_pages_for_search": 1,
  "istable": 1,
  "links": [],
- "modified": "2026-08-04 09:00:00.000000",
+ "modified": "2026-11-27 09:00:00.000000",
  "modified_by": "Administrator",
  "module": "Upande Propagation",
  "name": "Propagation Stage Duration",

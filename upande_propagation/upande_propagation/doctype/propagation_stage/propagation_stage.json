@@ -1,0 +1,116 @@
+{
+ "actions": [],
+ "allow_rename": 1,
+ "creation": "2026-11-27 09:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "stage_name",
+  "stage_type",
+  "occupies",
+  "column_break_1",
+  "can_dispatch",
+  "default_days",
+  "default_loss_pct",
+  "sort_order"
+ ],
+ "fields": [
+  {
+   "fieldname": "stage_name",
+   "fieldtype": "Data",
+   "label": "Stage",
+   "reqd": 1,
+   "unique": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "stage_type",
+   "fieldtype": "Select",
+   "label": "Type",
+   "options": "Starting material\nGrowing\nReady\nFinished",
+   "default": "Growing",
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "occupies",
+   "fieldtype": "Select",
+   "label": "Occupies",
+   "options": "\nTrough\nTray\nBed\nPot\nFlask",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "column_break_1",
+   "fieldtype": "Column Break",
+   "label": ""
+  },
+  {
+   "fieldname": "can_dispatch",
+   "fieldtype": "Check",
+   "label": "Can go to the farm",
+   "default": "0",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "default_days",
+   "fieldtype": "Int",
+   "label": "Default days",
+   "non_negative": 1
+  },
+  {
+   "fieldname": "default_loss_pct",
+   "fieldtype": "Percent",
+   "label": "Default loss"
+  },
+  {
+   "fieldname": "sort_order",
+   "fieldtype": "Int",
+   "label": "Order",
+   "in_list_view": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-11-27 09:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Upande Propagation",
+ "name": "Propagation Stage",
+ "owner": "Administrator",
+ "row_format": "Dynamic",
+ "sort_field": "sort_order",
+ "sort_order": "ASC",
+ "states": [],
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Agriculture Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "role": "Agriculture User"
+  }
+ ],
+ "autoname": "field:stage_name",
+ "naming_rule": "By fieldname"
+}

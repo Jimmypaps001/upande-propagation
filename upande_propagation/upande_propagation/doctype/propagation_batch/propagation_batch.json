@@ -120,22 +120,21 @@
   },
   {
    "fieldname": "propagation_method",
-   "fieldtype": "Select",
+   "fieldtype": "Link",
    "in_list_view": 1,
    "in_standard_filter": 1,
-   "label": "Propagation Method",
-   "options": "Own-root Cutting\nGrafting (T-bud)\nGrafting (Splice)\nStenting",
-   "reqd": 1
+   "label": "Method",
+   "options": "Propagation Method",
+   "reqd": 0
   },
   {
    "allow_on_submit": 1,
-   "default": "Cutting",
    "fieldname": "current_stage",
-   "fieldtype": "Select",
+   "fieldtype": "Link",
    "in_list_view": 1,
    "in_standard_filter": 1,
    "label": "Current Stage",
-   "options": "Cutting\nSticking\nCallusing\nRooting\nNursery\nHardening\nReady for Dispatch\nCompleted",
+   "options": "Propagation Stage",
    "read_only": 1,
    "reqd": 1
   },
@@ -465,7 +464,7 @@
  "index_web_pages_for_search": 1,
  "is_submittable": 1,
  "links": [],
- "modified": "2026-06-04 07:30:09.992465",
+ "modified": "2026-11-27 09:00:00.000000",
  "modified_by": "Administrator",
  "module": "Upande Propagation",
  "name": "Propagation Batch",

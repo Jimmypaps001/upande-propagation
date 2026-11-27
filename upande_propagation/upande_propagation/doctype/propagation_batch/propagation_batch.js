@@ -1,16 +1,6 @@
 // Copyright (c) 2026, Upande and contributors
 // For license information, please see license.txt
 
-const STAGE_SEQUENCE = [
-	"Cutting",
-	"Sticking",
-	"Callusing",
-	"Rooting",
-	"Nursery",
-	"Hardening",
-	"Ready for Dispatch",
-];
-
 const BATCH_METHODS = "upande_propagation.upande_propagation.doctype.propagation_batch.propagation_batch";
 
 function iso_week_year(date_str) {
@@ -36,6 +26,9 @@ frappe.ui.form.on("Propagation Batch", {
 			}
 			return { filters };
 		});
+
+		frm.set_query("propagation_method", () => ({ filters: { disabled: 0 } }));
+		frm.set_query("current_stage", () => ({ filters: { stage_type: ["!=", "Finished"] } }));
 
 		frm.set_query("seedling_request", () => ({
 			filters: { docstatus: 1, status: ["not in", ["Fulfilled", "Cancelled"]] },
@@ -111,15 +104,36 @@ frappe.ui.form.on("Propagation Batch", {
 		frm.set_value("iso_year", iso_year);
 	},
 
-	propagation_method(frm) {
-		frm.toggle_reqd(
-			"rootstock_variety",
-			frm.doc.propagation_method && frm.doc.propagation_method !== "Own-root Cutting"
-		);
+	variety(frm) {
+		if (frm.doc.docstatus !== 0 || !frm.doc.variety) return;
+		frappe.call({
+			method: "upande_propagation.methods.default_method",
+			args: { variety: frm.doc.variety, plant_consignment: frm.doc.plant_consignment },
+		}).then((r) => {
+			const m = r.message || {};
+			if (m.method && m.method !== frm.doc.propagation_method) {
+				frm.set_value("propagation_method", m.method);
+			}
+			if (m.first_stage) frm.set_value("current_stage", m.first_stage);
+		});
 	},
 
-	advance_stage(frm) {
-		const options = STAGE_SEQUENCE.slice(STAGE_SEQUENCE.indexOf(frm.doc.current_stage) + 1);
+	propagation_method(frm) {
+		if (!frm.doc.propagation_method) {
+			frm.toggle_reqd("rootstock_variety", false);
+			return;
+		}
+		frappe.db.get_value("Propagation Method", frm.doc.propagation_method, "needs_rootstock").then((r) => {
+			frm.toggle_reqd("rootstock_variety", !!(r.message && r.message.needs_rootstock));
+		});
+	},
+
+	async advance_stage(frm) {
+		const r = await frappe.call({
+			method: "upande_propagation.methods.stages_after",
+			args: { batch: frm.doc.name },
+		});
+		const options = r.message || [];
 		if (!options.length) {
 			frappe.msgprint(__("Batch is at the last stage. Use Complete Batch to close it."));
 			return;

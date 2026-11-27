@@ -7,10 +7,7 @@ from frappe.model.document import Document
 from frappe.utils import cint, flt, get_link_to_form, getdate, today
 
 from upande_propagation.upande_propagation.doctype.propagation_batch.propagation_batch import (
-	COMPLETED,
-	FIRST_DISPATCHABLE_STAGE,
 	recalculate_batch,
-	stage_index,
 )
 from upande_propagation.upande_propagation.doctype.seedling_request.seedling_request import (
 	update_fulfilment,
@@ -86,14 +83,15 @@ class SeedlingDispatch(Document):
 				)
 			)
 
-		if self.current_stage != COMPLETED and stage_index(self.current_stage) < stage_index(
-			FIRST_DISPATCHABLE_STAGE
-		):
+		from upande_propagation import methods as pm
+
+		method = frappe.db.get_value("Propagation Batch", self.propagation_batch, "propagation_method")
+		if not pm.dispatchable(self.current_stage, method):
 			frappe.throw(
 				_("Batch {0} is at {1}. Seedlings can only be dispatched from {2} onwards.").format(
 					frappe.bold(self.propagation_batch),
 					frappe.bold(self.current_stage),
-					frappe.bold(FIRST_DISPATCHABLE_STAGE),
+					frappe.bold(pm.first_dispatchable(method) or _("the last stage")),
 				)
 			)
 

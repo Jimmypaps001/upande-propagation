@@ -13,7 +13,6 @@ from frappe.utils import cint, flt, get_first_day, get_last_day, getdate, today
 
 from upande_propagation.upande_propagation.doctype.propagation_batch.propagation_batch import (
 	COMPLETED,
-	STAGE_SEQUENCE,
 )
 
 # The funnel, in order, with the batch field behind each step.
@@ -147,7 +146,13 @@ def build_pipeline(batches):
 	"""Seedlings and batch counts sitting at each nursery stage."""
 	rows = []
 	top = 0
-	for stage in STAGE_SEQUENCE:
+	from upande_propagation import methods as pm
+
+	# Only the stages the batches' own methods go through, in display order.
+	used = {b.current_stage for b in batches}
+	for method in {b.get("propagation_method") for b in batches}:
+		used.update(pm.sequence(method))
+	for stage in [s for s in pm.display_order() if s in used]:
 		at_stage = [b for b in batches if b.current_stage == stage]
 		seedlings = sum(cint(b.total_survived) for b in at_stage)
 		top = max(top, seedlings)

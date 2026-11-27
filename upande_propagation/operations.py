@@ -23,17 +23,16 @@ arguments the mobile wrapper would have refused.
 
 import frappe
 from frappe import _
-from frappe.utils import add_days, cint, flt, getdate, nowdate, today
+from frappe.utils import add_days, cint, flt, getdate, today
 
 from upande_propagation.upande_propagation.doctype.plant_consignment.plant_consignment import (
 	PROPAGATABLE_FORMS,
 )
 from upande_propagation.upande_propagation.doctype.propagation_batch.propagation_batch import (
 	COMPLETED,
-	STAGE_SEQUENCE,
 	advance_stage,
-	stage_index,
 )
+from upande_propagation import methods as pm
 
 PLANT_GROUP_FALLBACK = "Summer Flowers"
 
@@ -302,7 +301,7 @@ def new_consignment(supplier, variety, qty_received, arrival_date=None,
 
 # ----------------------------------------------------------------------- batches
 def create_batch(plant_consignment, qty=None, propagation_unit=None,
-                 propagation_method="Own-root Cutting", start_date=None,
+                 propagation_method=None, start_date=None,
                  seedling_request=None, notes=None, submit=1):
 	"""Take a received consignment onto the bench as a batch.
 
@@ -327,14 +326,11 @@ def create_batch(plant_consignment, qty=None, propagation_unit=None,
 	doc.plant_consignment = c.name
 	doc.start_date = getdate(start_date or today())
 	doc.variety = c.variety
-	doc.propagation_method = propagation_method
+	doc.propagation_method = propagation_method or pm.method_for(c.variety, c.form)
 	# Where the batch starts depends on what turned up. Tissue culture and
 	# unrooted cuttings still have to be stuck; rooted material is past that and
 	# starting it at Sticking would invite a log of work nobody did.
-	doc.current_stage = ("Sticking" if c.form in ("Tissue Culture",
-	                                              "Unrooted Cuttings")
-	                     else "Nursery" if c.form == "Plants"
-	                     else "Rooting")
+	doc.current_stage = pm.first_stage(doc.propagation_method, c.form)
 	doc.total_cuttings_planned = qty
 	doc.total_cuttings_received = qty
 	doc.propagation_unit = propagation_unit or c.warehouse
@@ -363,7 +359,7 @@ def move_batches(batches, stage=None, on_date=None, propagation_unit=None,
 			else [b.strip() for b in batches.split(",") if b.strip()]
 	if not batches:
 		frappe.throw(_("Say which batches moved."))
-	if stage and stage not in STAGE_SEQUENCE and stage != COMPLETED:
+	if stage and not frappe.db.exists("Propagation Stage", stage):
 		frappe.throw(_("{0} is not a nursery stage.").format(stage))
 
 	from upande_propagation.upande_propagation.doctype.propagation_batch.propagation_batch import (
@@ -631,7 +627,7 @@ def reports(from_date=None, to_date=None, variety=None, farm=None, unit=None,
 			"batches": len(standing),
 			"on_hand": on_hand,
 			"ready_to_dispatch": ready,
-			"by_stage": [by_stage[s] for s in STAGE_SEQUENCE if s in by_stage],
+			"by_stage": [by_stage[s] for s in pm.display_order() if s in by_stage],
 			"by_variety": sorted(by_variety.values(), key=lambda r: -r["plants"]),
 			"by_unit": sorted(by_unit.values(), key=lambda r: -r["plants"]),
 		},

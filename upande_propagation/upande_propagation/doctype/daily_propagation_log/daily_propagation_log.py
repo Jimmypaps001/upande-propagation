@@ -6,8 +6,8 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils import cint, getdate, today
 
+from upande_propagation import methods as pm
 from upande_propagation.upande_propagation.doctype.propagation_batch.propagation_batch import (
-	ACTIVITY_STAGE_MAP,
 	COMPLETED,
 	maybe_advance_stage,
 	recalculate_batch,
@@ -27,9 +27,10 @@ class DailyPropagationLog(Document):
 	def on_update(self):
 		# Runs on insert and on update: the batch totals are derived from its logs.
 		recalculate_batch(self.propagation_batch)
+		method = frappe.db.get_value("Propagation Batch", self.propagation_batch, "propagation_method")
 		maybe_advance_stage(
 			self.propagation_batch,
-			ACTIVITY_STAGE_MAP.get(self.activity_type),
+			pm.activity_stage(self.activity_type, method),
 			on_date=self.log_date,
 		)
 		self.load_running_totals()
@@ -98,7 +99,8 @@ class DailyPropagationLog(Document):
 		# records is what was SEEN. Requiring a count here forced the finding to
 		# be typed as mortality, which both overstated the loss and lost the
 		# disease behind it.
-		if self.activity_type == SCOUTING:
+		if self.activity_type == SCOUTING or cint(frappe.db.get_value(
+				"Propagation Activity", self.activity_type, "is_scouting")):
 			if not cint(self.affected_qty) and not (self.observations or "").strip():
 				frappe.throw(_("Say how many plants are affected, or what you saw."))
 			return
