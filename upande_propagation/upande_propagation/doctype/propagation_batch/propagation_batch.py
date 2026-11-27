@@ -523,6 +523,18 @@ def update_request(seedling_request):
 	update_fulfilment(seedling_request)
 
 
+def count_put_in(batch_name, qty):
+	"""What was counted going in is the truth, whatever was planned: the stage
+	the batch is at holds at least that many."""
+	batch = frappe.get_doc("Propagation Batch", batch_name)
+	row = next((r for r in batch.stages if r.stage == batch.current_stage and not r.end_date), None)
+	if not row or cint(qty) <= cint(row.qty_entered):
+		return
+	row.qty_entered = cint(qty)
+	batch.flags.ignore_permissions = True
+	batch.save()
+
+
 def add_to_stage(batch_name, qty):
 	"""Refilled plants join the stage the batch is at."""
 	batch = frappe.get_doc("Propagation Batch", batch_name)
@@ -645,6 +657,8 @@ def complete_batch(batch):
 		if not row.end_date:
 			row.end_date = today()
 			row.qty_exited = cint(row.qty_exited) or cint(doc.total_survived)
+			if cint(row.qty_entered):
+				row.qty_exited = min(cint(row.qty_exited), cint(row.qty_entered))
 
 	doc.current_stage = COMPLETED
 	doc.save()
