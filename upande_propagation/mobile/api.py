@@ -32,6 +32,8 @@ from upande_propagation.upande_propagation.doctype.plant_consignment import (
 
 from upande_propagation import methods as _methods
 from upande_propagation import prop_settings as _settings
+from upande_propagation.mobile.once import declared as _declared
+from upande_propagation.mobile.once import once
 
 DONE = "Completed"
 
@@ -321,6 +323,7 @@ def disease_log(unit=None, batch=None, limit=50):
 
 
 @frappe.whitelist()
+@once
 def add_log(propagation_batch, activity_type, log_date=None, qty_done_today=0,
             mortality_today=0, observations=None, weather_conditions=None,
             disease=None, severity=None, affected_qty=0, treatment_applied=None,
@@ -421,6 +424,7 @@ def consignment_detail(consignment):
 
 
 @frappe.whitelist()
+@once
 def new_consignment(supplier, variety, qty_received, arrival_date=None,
                     form="Tissue Culture", warehouse=None,
                     rejected_warehouse=None, rate=0,
@@ -440,6 +444,7 @@ def new_consignment(supplier, variety, qty_received, arrival_date=None,
 
 
 @frappe.whitelist()
+@once
 def check_consignment(consignment, accepted, rejected=0, readings=None,
                       reason=None, rejected_warehouse=None,
                       supplier_delivery_note=None):
@@ -453,6 +458,7 @@ def check_consignment(consignment, accepted, rejected=0, readings=None,
 
 # --------------------------------------------------------------------- the work
 @frappe.whitelist()
+@once
 def create_batch(plant_consignment, qty=None, propagation_unit=None,
                  propagation_method=None, start_date=None,
                  seedling_request=None, notes=None, submit=1):
@@ -467,6 +473,7 @@ def create_batch(plant_consignment, qty=None, propagation_unit=None,
 
 
 @frappe.whitelist()
+@once
 def move_batches(batches, stage=None, on_date=None, propagation_unit=None,
                  notes=None):
 	"""Move one batch or a whole bench to the next stage, or into a trough."""
@@ -477,6 +484,7 @@ def move_batches(batches, stage=None, on_date=None, propagation_unit=None,
 
 
 @frappe.whitelist()
+@once
 def record_mortality(batches, qty, log_date=None, observations=None):
 	"""Losses, across one batch or several."""
 	_guard()
@@ -493,6 +501,7 @@ def dispatch_targets(farm=None, unit=None, company=None):
 
 
 @frappe.whitelist()
+@once
 def dispatch_batch(propagation_batch, qty_dispatched, target_greenhouse=None,
                    farm=None, dispatch_date=None, grade=None,
                    seedling_request=None, source_warehouse=None, notes=None,
@@ -543,6 +552,7 @@ def free_troughs(unit, on_date=None):
 
 
 @frappe.whitelist()
+@once
 def set_trough(trough, variety, form, plants, set_date=None, units=None,
                propagation_batch=None, crop_protocol_version=None,
                production_plan=None, notes=None, submit=1):
@@ -566,6 +576,7 @@ def set_trough(trough, variety, form, plants, set_date=None, units=None,
 
 
 @frappe.whitelist()
+@once
 def lift_trough(setting, lift_no, plants_taken, lift_date=None, destination=None,
                 notes=None, feed_plan=1):
 	"""Record a lift, and tell the production plan about it.
@@ -598,6 +609,7 @@ def lift_trough(setting, lift_no, plants_taken, lift_date=None, destination=None
 
 
 @frappe.whitelist()
+@once
 def stick_cuttings(log, qty=None, propagation_unit=None, start_date=None):
 	"""Stick the stems a Cutting log cut off a motherstock, as their own rooting batch."""
 	_guard()
@@ -676,6 +688,7 @@ def batch_materials(batch):
 
 
 @frappe.whitelist(methods=["POST"])
+@once
 def request_materials(batch, request_type=None, save=0, submit=0):
 	"""A material request for the batch, prefilled with what is still to request.
 
@@ -748,6 +761,7 @@ def seedling_requests(company=None, include_closed=0):
 
 
 @frappe.whitelist(methods=["POST"])
+@once
 def new_seedling_request(required_by_date, items, priority=None, farm=None, reason=None,
 						 company=None, submit=1):
 	"""A seedling request from the phone: the varieties and how many, needed by a date."""
@@ -826,3 +840,46 @@ def stickable_logs(batch):
 		filters["stuck_into"] = ["in", ["", None]]
 	return frappe.get_all("Daily Propagation Log", filters=filters,
 						  fields=["name", "log_date", "qty_done_today"], order_by="log_date desc")
+
+
+# ------------------------------------------------------------ what to order
+@frappe.whitelist()
+def what_to_order(protocol, plants=1000):
+	"""From a propagation protocol: plants to put in, stems, and every input, for this many."""
+	_guard()
+	return _methods.what_to_order(protocol, plants)
+
+
+# ----------------------------------------------------- the planning side
+# Summer flowers keeps the production plan, crop protocol, motherstock and plant
+# orders. The phone talks to this one module, so those calls are answered here by
+# handing them on -- and answer "not on this site" where summer flowers is not run.
+PLANNING = "upande_summer_flowers.mobile.api"
+WRITES = {"record_propagation_actual", "save_protocol", "submit_protocol_for_approval",
+          "draft_plant_receipt"}
+
+
+def _planning(name):
+	def call(**kwargs):
+		_guard()
+		try:
+			module = frappe.get_module(PLANNING)
+		except ImportError:
+			frappe.throw(_("Plans are not kept on this site."), frappe.DoesNotExistError)
+		target = getattr(module, name)
+		target = getattr(target, "__wrapped__", target)
+		return target(**_declared(target, kwargs))
+
+	call.__name__ = name
+	call.__doc__ = "Answered by summer flowers: %s.%s" % (PLANNING, name)
+	if name in WRITES:
+		return frappe.whitelist(methods=["POST"])(once(call))
+	return frappe.whitelist()(call)
+
+
+for _name in ("production_plans", "propagation_detail", "record_propagation_actual",
+              "protocol_detail", "save_protocol", "submit_protocol_for_approval",
+              "motherstock_line", "motherstock_batches", "tc_suppliers", "open_plant_orders",
+              "draft_plant_receipt", "propagation_varieties", "propagation_schedule",
+              "delivery_schedule", "farm_plan", "motherstock_plan"):
+	globals()[_name] = _planning(_name)
