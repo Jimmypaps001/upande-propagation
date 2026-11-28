@@ -348,8 +348,11 @@ def add_log(propagation_batch, activity_type, log_date=None, qty_done_today=0,
 	_guard()
 	if not frappe.db.exists("Propagation Batch", propagation_batch):
 		frappe.throw(_("No such batch: {0}").format(propagation_batch))
-	if activity_type == "Disease / Scouting" and not disease:
-		frappe.throw(_("Say which disease was found."))
+	# A scouting round is an observation: a disease when one was found, and
+	# otherwise what was seen. The log itself refuses one that says neither.
+	if activity_type == "Disease / Scouting" and not disease and not (observations or "").strip() \
+			and not cint(affected_qty):
+		frappe.throw(_("Say what you saw, or which disease was found."))
 
 	doc = frappe.new_doc("Daily Propagation Log")
 	doc.propagation_batch = propagation_batch
