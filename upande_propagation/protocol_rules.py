@@ -158,7 +158,11 @@ def batch_activities(batch, on_date=None):
 	for activity in names:
 		verdict = _verdict(doc, activity, here, form, version, stages, steps,
 		                   spec, on_date, always)
-		out.append(dict(activity=activity, **verdict))
+		# The stage logging this moves the batch into, when it is ahead of where
+		# the batch is: a count for the next stage is how plants move on.
+		target = pm.activity_stage(activity, pm.plan_of(doc))
+		moves_to = target if target and pm.stage_index(target, pm.plan_of(doc)) > here else None
+		out.append(dict(activity=activity, moves_to=moves_to, **verdict))
 
 	return {
 		"batch": doc.name,
