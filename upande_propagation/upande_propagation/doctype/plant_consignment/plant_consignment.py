@@ -43,6 +43,18 @@ from frappe.utils import cint, flt, getdate, now_datetime, today
 
 TEMPLATE_FALLBACK = "Plant Material Incoming"
 
+# Material that arrives with roots on it. Anything else -- tissue culture,
+# unrooted cuttings, seed, budwood -- has no roots to look at on the day it
+# comes in: rooting is what the bench does to it, and is counted there.
+ROOTED_FORMS = ("Rooted Cuttings", "Roots", "Plants")
+
+
+def checked_on_arrival(specification, form):
+	"""Whether this reading can be taken the day the delivery arrives."""
+	if form in ROOTED_FORMS:
+		return True
+	return "root" not in (specification or "").lower()
+
 # Forms that arrive as living plant material and therefore start propagation
 # work. Seeds are bought too, but a seed is not a plantlet and the unit does
 # not stage it through callusing.
@@ -204,6 +216,8 @@ def check_sheet(consignment):
 			        "formula_based_criteria", "acceptance_formula"],
 			order_by="idx asc",
 		):
+			if not checked_on_arrival(r.specification, doc.form):
+				continue
 			rows.append({
 				"specification": r.specification,
 				"numeric": cint(r.numeric),
@@ -270,6 +284,11 @@ def accept(consignment, accepted, rejected=0, readings=None, reason=None,
 			accepted, rejected, cint(doc.qty_received)))
 	if accepted + rejected == 0:
 		frappe.throw(_("Say how many passed and how many were turned away."))
+	item = _receipt_item(doc)
+	if accepted and not cint(frappe.db.get_value("Item", item, "is_purchase_item")):
+		frappe.throw(_("{0} is not set up to be bought, so it cannot be received from a "
+		               "supplier. Tick 'Is Purchase Item' on the item, then check this "
+		               "delivery in again.").format(frappe.bold(item)))
 	if rejected and not (rejected_warehouse or doc.rejected_warehouse):
 		frappe.throw(_("{0} were rejected, so a rejected warehouse is needed.")
 		             .format(rejected))
@@ -661,6 +680,10 @@ def _make_inspection(doc, receipt, readings, reason):
 	qi.insert()
 
 	by_spec = {r.get("specification"): r for r in (readings or [])}
+	# What could not be looked at on arrival is left off the inspection, not
+	# marked as passed.
+	qi.set("readings", [r for r in (qi.readings or [])
+	                    if checked_on_arrival(r.specification, doc.form)])
 	for row in (qi.readings or []):
 		given = by_spec.get(row.specification) or {}
 		row.manual_inspection = 1
