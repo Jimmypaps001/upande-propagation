@@ -238,13 +238,24 @@ def batches(unit=None, stage=None, variety=None, include_completed=0, limit=100)
 		filters["current_stage"] = ["!=", DONE]
 	if variety:
 		filters["variety"] = variety
-	return frappe.get_all(
+	rows = frappe.get_all(
 		"Propagation Batch", filters=filters,
 		fields=["name", "batch_title", "variety", "variety_name", "current_stage",
 				"propagation_method", "propagation_protocol",
 				"start_date", "propagation_unit", "total_survived",
 				"available_to_dispatch", "total_mortality", "success_rate"],
 		order_by="start_date desc", limit=cint(limit) or 100)
+	# How far along its own route each batch is: routes differ in length, so the
+	# phone cannot work this out from one list of stages.
+	for r in rows:
+		seq = _methods.sequence(_methods.plan_of(r))
+		if r.current_stage == DONE:
+			r["progress_pct"] = 100
+		elif r.current_stage in seq:
+			r["progress_pct"] = round((seq.index(r.current_stage) + 1) * 100.0 / len(seq))
+		else:
+			r["progress_pct"] = 0
+	return rows
 
 
 @frappe.whitelist()
