@@ -1,0 +1,67 @@
+name: Checks
+
+# Pull requests into, and merges to, the repository's default branch. Each job
+# checks github.event.repository.default_branch, so renaming the default branch
+# needs no edit here.
+#
+# The gate is what breaks a site: Python that does not compile, a doctype JSON
+# that does not parse, and ruff's error-level rules (syntax errors, undefined
+# names, redefinitions). The full ruff lint and format from pyproject.toml run
+# too, as warnings, until the existing code is brought in line with them.
+on:
+  push:
+  pull_request:
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Compile, JSON and ruff
+    if: >-
+      (github.event_name == 'push' && github.ref_name == github.event.repository.default_branch) ||
+      (github.event_name == 'pull_request' && github.base_ref == github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+
+      - name: Install ruff
+        run: pip install ruff
+
+      - name: Python compiles
+        run: python -m compileall -q upande_propagation
+
+      - name: Every JSON file parses
+        run: |
+          python - <<'PY'
+          import glob, json, sys
+          bad = []
+          for path in glob.glob("upande_propagation/**/*.json", recursive=True):
+              try:
+                  with open(path, encoding="utf-8") as fh:
+                      json.load(fh)
+              except Exception as exc:
+                  bad.append(f"{path}: {exc}")
+          print("\n".join(bad) or "all JSON parses")
+          sys.exit(1 if bad else 0)
+          PY
+
+      - name: ruff errors (syntax, undefined names, redefinitions)
+        run: ruff check upande_propagation --select E9,F63,F7,F82,F811 --output-format github
+
+      - name: ruff lint, full config (warning only)
+        continue-on-error: true
+        run: ruff check upande_propagation --output-format github
+
+      - name: ruff format (warning only)
+        continue-on-error: true
+        run: ruff format --check upande_propagation

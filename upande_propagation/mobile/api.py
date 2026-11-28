@@ -388,7 +388,7 @@ def stage_plan(batch):
 
 # ----------------------------------------------------------------- the pickers
 @frappe.whitelist()
-def varieties(search=None, limit=50):
+def varieties(search=None, limit=500):
 	"""Plant items a consignment can be of."""
 	_guard()
 	return _ops.varieties(search=search, limit=limit)
@@ -862,27 +862,71 @@ def what_to_order(protocol, plants=1000):
 
 
 # ----------------------------------------------------- the planning side
-# Summer flowers keeps the production plan, crop protocol, motherstock and plant
-# orders. The phone talks to this one module, so those calls are answered here by
-# handing them on -- and answer "not on this site" where summer flowers is not run.
-PLANNING = "upande_summer_flowers.mobile.api"
+# The production plan, crop protocol, motherstock and plant orders belong to the
+# planning side: summer flowers' own mobile API where that app is installed, or
+# upande_production's summer-flowers planning_api where planning has moved there.
+# The phone talks to this one module, so those calls are handed on here. Where no
+# planning side is installed, the three read views the phone opens on (deliveries,
+# the farm's plan, the motherstock build-up) still answer -- empty, but with the
+# site's real farms and varieties, so the screens' choices work; the rest answer
+# "not on this site".
+PLANNING_HOMES = ("upande_summer_flowers.mobile.api", "upande_production.summer_flowers.planning_api")
+PLAN_DOCTYPES = ("Summer Flower Propagation Plan", "Summer Flower Production Plan")
 WRITES = {"record_propagation_actual", "save_protocol", "submit_protocol_for_approval",
           "draft_plant_receipt"}
+NO_PLANS = _("Plans are not kept on this site.")
+
+
+def _planning_module():
+	if not all(frappe.db.exists("DocType", dt) for dt in PLAN_DOCTYPES):
+		return None
+	for home in PLANNING_HOMES:
+		try:
+			return frappe.get_module(home)
+		except ImportError:
+			continue
+	return None
+
+
+def _site_farms(unit=None):
+	filters = {}
+	company = _ops.company_of(unit) if unit else None
+	if company and frappe.db.has_column("Farm", "company"):
+		filters["company"] = company
+	return frappe.get_all("Farm", filters=filters, pluck="name", order_by="name asc")
+
+
+def _site_varieties():
+	return [v["name"] for v in _ops.varieties(limit=500)]
+
+
+# What the read views answer with no planning side: their own shape, empty.
+EMPTY_VIEWS = {
+	"delivery_schedule": lambda kw: {
+		"weeks": [], "rows": [], "totals": {"plants": 0, "delivered": 0, "outstanding": 0, "weeks": 0},
+		"farms": _site_farms(kw.get("unit")), "varieties": _site_varieties(), "reason": NO_PLANS},
+	"farm_plan": lambda kw: {
+		"farm": kw.get("farm"), "weeks": [], "own_units": [],
+		"totals": {"plants": 0, "weeks": 0, "from_own_units": 0}, "reason": NO_PLANS},
+	"motherstock_plan": lambda kw: {
+		"variety": kw.get("variety"), "farm": kw.get("farm"), "batches": [], "steps": [], "reason": NO_PLANS},
+}
 
 
 def _planning(name):
 	def call(**kwargs):
 		_guard()
-		try:
-			module = frappe.get_module(PLANNING)
-		except ImportError:
-			frappe.throw(_("Plans are not kept on this site."), frappe.DoesNotExistError)
-		target = getattr(module, name)
+		module = _planning_module()
+		target = getattr(module, name, None) if module else None
+		if target is None:
+			if name in EMPTY_VIEWS:
+				return EMPTY_VIEWS[name](kwargs)
+			frappe.throw(NO_PLANS, frappe.DoesNotExistError)
 		target = getattr(target, "__wrapped__", target)
 		return target(**_declared(target, kwargs))
 
 	call.__name__ = name
-	call.__doc__ = "Answered by summer flowers: %s.%s" % (PLANNING, name)
+	call.__doc__ = "Answered by the planning side: %s" % name
 	if name in WRITES:
 		return frappe.whitelist(methods=["POST"])(once(call))
 	return frappe.whitelist()(call)

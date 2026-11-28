@@ -58,16 +58,44 @@ def plant_item_group():
 		"Propagation Settings", "seedling_item_group") or PLANT_GROUP_FALLBACK
 
 
+# Where plant material is filed when Propagation Settings names no group: whichever
+# of these the site has. Roses sit in subgroups ("Standard Roses - Premium"), so
+# each group counts with everything under it.
+PLANT_GROUP_DEFAULTS = (PLANT_GROUP_FALLBACK, "Seedling", "Standard Roses", "Spray Roses", "Roses")
+
+
+def plant_item_groups():
+	"""Every item group a variety can be in: the configured one (or the defaults
+	the site has), each with all of its subgroups."""
+	configured = frappe.db.get_single_value("Propagation Settings", "seedling_item_group")
+	roots = [configured] if configured else [g for g in PLANT_GROUP_DEFAULTS if frappe.db.exists("Item Group", g)]
+	groups = set()
+	for root in roots:
+		bounds = frappe.db.get_value("Item Group", root, ["lft", "rgt"])
+		if not bounds:
+			continue
+		groups.update(frappe.get_all("Item Group", filters={"lft": [">=", bounds[0]], "rgt": ["<=", bounds[1]]},
+		                             pluck="name"))
+	return sorted(groups)
+
+
 # ------------------------------------------------------------------- the pickers
-def varieties(search=None, limit=50):
-	"""The items a consignment can be of: plant material, nothing else."""
+def varieties(search=None, limit=500):
+	"""The items a consignment can be of: plant material, nothing else.
+
+	The phone loads this once and filters it there, so the limit is generous.
+	A search matches the item code as well as the name."""
 	_guard()
-	filters = {"item_group": plant_item_group(), "disabled": 0}
+	groups = plant_item_groups()
+	if not groups:
+		return []
+	or_filters = None
 	if search:
-		filters["item_name"] = ["like", "%%%s%%" % search]
-	return frappe.get_all("Item", filters=filters,
+		like = "%%%s%%" % search
+		or_filters = {"item_name": ["like", like], "name": ["like", like]}
+	return frappe.get_all("Item", filters={"item_group": ["in", groups], "disabled": 0}, or_filters=or_filters,
 	                      fields=["name", "item_name", "stock_uom", "item_group"],
-	                      order_by="item_name asc", limit=cint(limit) or 50)
+	                      order_by="item_name asc", limit=cint(limit) or 500)
 
 
 def suppliers(search=None, limit=50):
@@ -441,14 +469,21 @@ def dispatch_targets(farm=None, unit=None, company=None):
 	# company's books is not somewhere this unit can send a lorry, and the
 	# Stock Entry would refuse it on submit.
 	company = company or company_of(unit)
-	farm_filters = {"disabled": 0}
+	# Farm is a custom doctype and not every site gives it a disabled flag, a
+	# company or a farm_name: filter and read only what this site has.
+	farm_filters = {}
+	if frappe.db.has_column("Farm", "disabled"):
+		farm_filters["disabled"] = 0
 	house_filters = {"is_group": 0, "disabled": 0}
 	if company:
-		farm_filters["company"] = company
+		if frappe.db.has_column("Farm", "company"):
+			farm_filters["company"] = company
 		house_filters["company"] = company
-	farms = frappe.get_all("Farm", filters=farm_filters,
-	                       fields=["name", "farm_name", "company"],
-	                       order_by="farm_name asc")
+	farm_fields = ["name"] + [f for f in ("farm_name", "company") if frappe.db.has_column("Farm", f)]
+	farms = frappe.get_all("Farm", filters=farm_filters, fields=farm_fields,
+	                       order_by=("farm_name asc" if "farm_name" in farm_fields else "name asc"))
+	for f in farms:
+		f.setdefault("farm_name", f["name"])
 	houses = frappe.get_all(
 		"Warehouse", filters=house_filters,
 		fields=["name", "warehouse_name", "company"], order_by="name asc",
