@@ -373,7 +373,7 @@ def stage_plan(batch):
 
 # ----------------------------------------------------------------- the pickers
 @frappe.whitelist()
-def varieties(search=None, limit=50):
+def varieties(search=None, limit=500):
 	"""Plant items a consignment can be of."""
 	_guard()
 	return _ops.varieties(search=search, limit=limit)
@@ -790,3 +790,72 @@ def stickable_logs(batch):
 		filters["stuck_into"] = ["in", ["", None]]
 	return frappe.get_all("Daily Propagation Log", filters=filters,
 						  fields=["name", "log_date", "qty_done_today"], order_by="log_date desc")
+
+
+# ---------------------------------------------------------------------------
+# The planning views the phone shows (deliveries to the farms, the farm's plan,
+# the motherstock build-up). The planning side owns these: they are read from
+# upande_production's summer-flowers planning_api when the site runs it and
+# keeps propagation plans. Otherwise they still answer, empty, with the site's
+# real farms and varieties, so the screens' choices work either way.
+# ---------------------------------------------------------------------------
+
+PRODUCTION_PLAN = "Summer Flower Production Plan"
+PLANNING_API = "upande_production.summer_flowers.planning_api"
+
+
+def _planning_call(name):
+	"""The planning function, or None when this site does not keep plans."""
+	if not (frappe.db.exists("DocType", PLAN_DOCTYPE) and frappe.db.exists("DocType", PRODUCTION_PLAN)):
+		return None
+	try:
+		return frappe.get_attr(f"{PLANNING_API}.{name}")
+	except (ImportError, AttributeError):
+		return None
+
+
+def _site_farms(unit=None):
+	filters = {}
+	company = _ops.company_of(unit) if unit else None
+	if company and frappe.db.has_column("Farm", "company"):
+		filters["company"] = company
+	return frappe.get_all("Farm", filters=filters, pluck="name", order_by="name asc")
+
+
+def _site_varieties():
+	return [v["name"] for v in _ops.varieties(limit=500)]
+
+
+NO_PLANS = _("This site keeps no propagation plans.")
+
+
+@frappe.whitelist()
+def delivery_schedule(farm=None, variety=None, from_date=None, weeks=None, include_past=None, unit=None):
+	"""What leaves for the farms, when, and whether it has gone yet."""
+	_guard()
+	fn = _planning_call("delivery_schedule")
+	if fn:
+		return fn(farm=farm, variety=variety, from_date=from_date, weeks=weeks, include_past=include_past)
+	return {"weeks": [], "rows": [], "totals": {"plants": 0, "delivered": 0, "outstanding": 0, "weeks": 0},
+			"farms": _site_farms(unit), "varieties": _site_varieties(), "reason": NO_PLANS}
+
+
+@frappe.whitelist()
+def farm_plan(farm, variety=None, from_date=None, weeks=None, include_past=None, unit=None):
+	"""What the farm expects to receive, week by week, and where each lot is raised."""
+	_guard()
+	fn = _planning_call("farm_plan")
+	if fn:
+		return fn(farm, variety=variety, from_date=from_date, weeks=weeks, include_past=include_past)
+	return {"farm": farm, "weeks": [], "own_units": [],
+			"totals": {"plants": 0, "weeks": 0, "from_own_units": 0}, "reason": NO_PLANS}
+
+
+@frappe.whitelist()
+def motherstock_plan(variety=None, farm=None, plan=None, propagation_plan=None, unit=None):
+	"""How the cuttings for a variety are raised, and when they are cut."""
+	_guard()
+	fn = _planning_call("motherstock_plan")
+	if fn:
+		return fn(variety=variety, farm=farm, plan=plan, propagation_plan=propagation_plan)
+	return {"variety": variety, "farm": farm, "batches": [], "steps": [], "reason": NO_PLANS}
