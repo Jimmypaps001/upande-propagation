@@ -244,7 +244,21 @@ def choose(variety, arrives_as=None, on_date=None, farm=None, version=None):
 	protocol = protocol_for(variety, arrives_as, on_date, farm, version)
 	if protocol:
 		return protocol, frappe.db.get_value(PROTOCOL, protocol, "route")
-	return None, route_for(None, arrives_as)
+	route = route_for(None, arrives_as)
+	made_for_it = bool(arrives_as) and route and \
+		frappe.db.get_value(ROUTE, route, "arrives_as") == arrives_as
+	if arrives_as and not made_for_it:
+		# The crop is not known without a protocol, but a route made for what
+		# arrived (tissue culture, rooted cuttings) is specific enough.
+		for_form = frappe.get_all(ROUTE, filters={"arrives_as": arrives_as, "disabled": 0},
+		                          pluck="name", order_by="is_default desc, name asc", limit=1)
+		if for_form:
+			route, made_for_it = for_form[0], True
+	if not made_for_it:
+		from upande_propagation import prop_settings as ps
+
+		route = ps.value("default_route") or route
+	return None, route
 
 
 def display_order():
@@ -420,6 +434,8 @@ def stages_after(batch):
 	"""The stages a batch can still move to, in order."""
 	doc = frappe.get_doc("Propagation Batch", batch)
 	doc.check_permission("read")
+	if doc.current_stage == COMPLETED:
+		return []
 	plan = plan_of(doc)
 	seq = sequence(plan)
 	i = stage_index(doc.current_stage, plan)

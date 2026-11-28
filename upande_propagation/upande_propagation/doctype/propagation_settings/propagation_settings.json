@@ -6,98 +6,197 @@
  "editable_grid": 1,
  "engine": "InnoDB",
  "field_order": [
-  "stage_duration_section",
-  "stage_duration_html",
+  "tab_general",
+  "default_company",
+  "default_propagation_unit",
+  "cb_general",
+  "default_route",
+  "require_protocol",
+  "tab_batches",
+  "use_plants_wanted",
+  "allow_refills",
+  "next_stage_count_moves",
+  "cb_batches",
+  "link_consignments_to_plans",
+  "max_backdate_days",
+  "section_durations",
   "stage_durations",
-  "invoice_default_section",
-  "invoice_default_html",
-  "sales_invoice_defaults",
-  "arrivals_section",
-  "arrivals_html",
+  "tab_materials",
+  "materials_from_bom",
+  "default_request_type",
+  "cb_materials",
+  "default_issue_warehouse",
+  "default_expense_account",
+  "tab_arrivals",
   "default_receipt_warehouse",
   "default_rejected_warehouse",
-  "column_break_arr",
+  "cb_arr",
   "quality_inspection_template",
-  "dispatch_section",
-  "dispatch_html",
+  "tab_dispatch",
   "dispatch_stock_entry_type",
-  "column_break_disp",
-  "seedling_item_group"
+  "cb_disp",
+  "seedling_item_group",
+  "section_invoice",
+  "sales_invoice_defaults",
+  "tab_app",
+  "app_new_consignment",
+  "app_new_batch",
+  "app_move_batches",
+  "cb_app",
+  "app_stick_cuttings",
+  "app_request_materials",
+  "app_dispatch"
  ],
  "fields": [
   {
-   "fieldname": "stage_duration_section",
-   "fieldtype": "Section Break",
-   "label": "Stage Durations"
+   "fieldname": "tab_general",
+   "fieldtype": "Tab Break",
+   "label": "General"
   },
   {
-   "fieldname": "stage_duration_html",
-   "fieldtype": "HTML",
-   "options": "<p class=\"text-muted small\">Expected days in each nursery stage. Shown against the actual days on every Propagation Batch stage row.</p>"
+   "fieldname": "default_company",
+   "fieldtype": "Link",
+   "label": "Company",
+   "options": "Company"
+  },
+  {
+   "fieldname": "default_propagation_unit",
+   "fieldtype": "Link",
+   "label": "Propagation unit",
+   "options": "Warehouse"
+  },
+  {
+   "fieldname": "cb_general",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "default_route",
+   "fieldtype": "Link",
+   "label": "Route when there is no protocol",
+   "options": "Propagation Route"
+  },
+  {
+   "fieldname": "require_protocol",
+   "fieldtype": "Check",
+   "label": "Batches need an active protocol",
+   "default": "0"
+  },
+  {
+   "fieldname": "tab_batches",
+   "fieldtype": "Tab Break",
+   "label": "Batches"
+  },
+  {
+   "fieldname": "use_plants_wanted",
+   "fieldtype": "Check",
+   "label": "Work batches out from plants wanted",
+   "default": "1"
+  },
+  {
+   "fieldname": "allow_refills",
+   "fieldtype": "Check",
+   "label": "Allow refills",
+   "default": "1"
+  },
+  {
+   "fieldname": "next_stage_count_moves",
+   "fieldtype": "Check",
+   "label": "A count for the next stage moves the batch",
+   "default": "1"
+  },
+  {
+   "fieldname": "cb_batches",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "link_consignments_to_plans",
+   "fieldtype": "Check",
+   "label": "Link deliveries to their propagation plan",
+   "default": "1"
+  },
+  {
+   "fieldname": "max_backdate_days",
+   "fieldtype": "Int",
+   "label": "Logs may go back (days)",
+   "non_negative": 1
+  },
+  {
+   "fieldname": "section_durations",
+   "fieldtype": "Section Break",
+   "label": "Stage days when a route gives none",
+   "collapsible": 1
   },
   {
    "fieldname": "stage_durations",
    "fieldtype": "Table",
-   "label": "Stage Durations",
+   "label": "Stage days",
    "options": "Propagation Stage Duration"
   },
   {
-   "fieldname": "invoice_default_section",
-   "fieldtype": "Section Break",
-   "label": "Sales Invoice Defaults"
+   "fieldname": "tab_materials",
+   "fieldtype": "Tab Break",
+   "label": "Materials"
   },
   {
-   "fieldname": "invoice_default_html",
-   "fieldtype": "HTML",
-   "options": "<p class=\"text-muted small\">Values applied to a Sales Invoice raised from a Seedling Dispatch. Use this for fields a site makes mandatory on Sales Invoice. A value written as <code>{fieldname}</code> is copied from the dispatch.</p>"
+   "fieldname": "materials_from_bom",
+   "fieldtype": "Check",
+   "label": "Fill batch materials from the protocol's BOM",
+   "default": "1"
   },
   {
-   "fieldname": "sales_invoice_defaults",
-   "fieldtype": "Table",
-   "label": "Sales Invoice Defaults",
-   "options": "Propagation Invoice Default"
+   "fieldname": "default_request_type",
+   "fieldtype": "Select",
+   "label": "Request type",
+   "options": "Material Issue\nPurchase",
+   "default": "Material Issue"
   },
   {
-   "fieldname": "arrivals_section",
-   "fieldtype": "Section Break",
+   "fieldname": "cb_materials",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "default_issue_warehouse",
+   "fieldtype": "Link",
+   "label": "Issue materials from",
+   "options": "Warehouse"
+  },
+  {
+   "fieldname": "default_expense_account",
+   "fieldtype": "Link",
+   "label": "Expense materials to",
+   "options": "Account"
+  },
+  {
+   "fieldname": "tab_arrivals",
+   "fieldtype": "Tab Break",
    "label": "Arrivals"
-  },
-  {
-   "fieldname": "arrivals_html",
-   "fieldtype": "HTML",
-   "options": "<p class=\"text-muted small\">Where a plant consignment lands when nobody picks a warehouse, and the sheet it is checked against. The variety's own Quality Inspection Template wins over the one named here.</p>"
   },
   {
    "fieldname": "default_receipt_warehouse",
    "fieldtype": "Link",
-   "label": "Default Accepted Warehouse",
+   "label": "Accepted warehouse",
    "options": "Warehouse"
   },
   {
    "fieldname": "default_rejected_warehouse",
    "fieldtype": "Link",
-   "label": "Default Rejected Warehouse",
+   "label": "Rejected warehouse",
    "options": "Warehouse"
   },
   {
-   "fieldname": "column_break_arr",
+   "fieldname": "cb_arr",
    "fieldtype": "Column Break"
   },
   {
    "fieldname": "quality_inspection_template",
    "fieldtype": "Link",
-   "label": "Default Inspection Template",
+   "label": "Inspection template",
    "options": "Quality Inspection Template"
   },
   {
-   "fieldname": "dispatch_section",
-   "fieldtype": "Section Break",
+   "fieldname": "tab_dispatch",
+   "fieldtype": "Tab Break",
    "label": "Dispatch"
-  },
-  {
-   "fieldname": "dispatch_html",
-   "fieldtype": "HTML",
-   "options": "<p class=\"text-muted small\">A dispatch to one of our own farms moves stock between warehouses. Leave the entry type blank to keep the dispatch a paper record only.</p>"
   },
   {
    "fieldname": "dispatch_stock_entry_type",
@@ -107,21 +206,78 @@
    "default": "Material Transfer"
   },
   {
-   "fieldname": "column_break_disp",
+   "fieldname": "cb_disp",
    "fieldtype": "Column Break"
   },
   {
    "fieldname": "seedling_item_group",
    "fieldtype": "Data",
-   "label": "Seedling Item Group",
+   "label": "Seedling item group",
    "default": "Summer Flowers"
+  },
+  {
+   "fieldname": "section_invoice",
+   "fieldtype": "Section Break",
+   "label": "Sales invoice defaults",
+   "collapsible": 1
+  },
+  {
+   "fieldname": "sales_invoice_defaults",
+   "fieldtype": "Table",
+   "label": "Sales invoice defaults",
+   "options": "Propagation Invoice Default"
+  },
+  {
+   "fieldname": "tab_app",
+   "fieldtype": "Tab Break",
+   "label": "Mobile app"
+  },
+  {
+   "fieldname": "app_new_consignment",
+   "fieldtype": "Check",
+   "label": "Record deliveries",
+   "default": "1"
+  },
+  {
+   "fieldname": "app_new_batch",
+   "fieldtype": "Check",
+   "label": "Start batches",
+   "default": "1"
+  },
+  {
+   "fieldname": "app_move_batches",
+   "fieldtype": "Check",
+   "label": "Move batches",
+   "default": "1"
+  },
+  {
+   "fieldname": "cb_app",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "app_stick_cuttings",
+   "fieldtype": "Check",
+   "label": "Stick cuttings",
+   "default": "1"
+  },
+  {
+   "fieldname": "app_request_materials",
+   "fieldtype": "Check",
+   "label": "Request materials",
+   "default": "1"
+  },
+  {
+   "fieldname": "app_dispatch",
+   "fieldtype": "Check",
+   "label": "Dispatch to farms",
+   "default": "1"
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "issingle": 1,
  "links": [],
- "modified": "2026-08-04 09:00:00.000000",
+ "modified": "2026-11-29 15:00:00.000000",
  "modified_by": "Administrator",
  "module": "Upande Propagation",
  "name": "Propagation Settings",

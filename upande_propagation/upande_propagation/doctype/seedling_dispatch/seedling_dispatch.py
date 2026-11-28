@@ -188,10 +188,15 @@ class SeedlingDispatch(Document):
 			_(" -- consignment {0}").format(self.plant_consignment)
 			if self.plant_consignment else "")
 		se.flags.ignore_permissions = True
+		# A transfer that fails has to leave nothing behind: without the
+		# savepoint, an entry that inserted but did not post stayed in the
+		# database, unlinked, and a half-posted one moved stock regardless.
+		frappe.db.savepoint("dispatch_stock")
 		try:
 			se.insert()
 			se.submit()
 		except Exception:
+			frappe.db.rollback(save_point="dispatch_stock")
 			# A transfer that cannot post must not silently swallow the dispatch,
 			# and must not take the dispatch down with it either: the seedlings
 			# have physically gone. The entry is left for someone to fix.

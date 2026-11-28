@@ -120,13 +120,25 @@ def materials(batch):
 	}
 
 
+def _expense_account(item_code, company):
+	"""The account an issue to this batch is expensed to: the item's, else the company's."""
+	from upande_propagation import prop_settings as ps
+
+	account = frappe.db.get_value("Item Default", {"parent": item_code, "company": company},
+	                              "expense_account")
+	return (account or ps.value("default_expense_account")
+	        or frappe.get_cached_value("Company", company, "default_expense_account"))
+
+
 @frappe.whitelist()
-def make_material_request(batch, request_type=ISSUE):
+def make_material_request(batch, request_type=None):
 	"""A new request pointed at the batch, prefilled with what is still to request."""
 	doc = frappe.get_doc("Propagation Batch", batch)
 	doc.check_permission("read")
 	mr = frappe.new_doc("Material Request")
-	mr.material_request_type = request_type or ISSUE
+	from upande_propagation import prop_settings as ps
+
+	mr.material_request_type = request_type or ps.value("default_request_type") or ISSUE
 	mr.company = doc.company
 	mr.transaction_date = nowdate()
 	mr.schedule_date = nowdate()
@@ -134,8 +146,11 @@ def make_material_request(batch, request_type=ISSUE):
 	for r in materials(batch)["outstanding"]:
 		mr.append("items", {"item_code": r["item_code"], "item_name": r["item_name"],
 		                    "qty": r["qty"], "uom": r["uom"], "stock_uom": r["uom"],
-		                    "conversion_factor": 1, "warehouse": r["warehouse"],
+		                    "conversion_factor": 1,
+		                    "warehouse": r["warehouse"] or ps.value("default_issue_warehouse"),
 		                    "schedule_date": nowdate()})
+	for row in mr.items:
+		row.expense_account = row.get("expense_account") or _expense_account(row.item_code, doc.company)
 	if not mr.get("items"):
 		frappe.throw(_("Everything listed under Materials has been requested. Add what else "
 		               "the batch needs to the table first."))

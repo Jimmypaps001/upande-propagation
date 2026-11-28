@@ -35,6 +35,9 @@ def setup():
 	# Stages first: the settings' stage durations link to them.
 	seed_propagation_routes.execute()
 	seed_propagation_settings.execute()
+	from upande_propagation import prop_settings
+
+	prop_settings.write_defaults()
 	# Fields first. seed_arrival_defaults reads custom_prop_is_unit off
 	# Warehouse, so creating it afterwards left the default unfillable on a
 	# fresh site and brought the whole migrate down on the site it ran against.

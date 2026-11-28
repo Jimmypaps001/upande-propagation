@@ -31,6 +31,9 @@ from upande_propagation.upande_propagation.doctype.plant_consignment import (
 )
 
 from upande_propagation import methods as _methods
+from upande_propagation import prop_settings as _settings
+from upande_propagation.mobile.once import declared as _declared
+from upande_propagation.mobile.once import once
 
 DONE = "Completed"
 
@@ -235,13 +238,24 @@ def batches(unit=None, stage=None, variety=None, include_completed=0, limit=100)
 		filters["current_stage"] = ["!=", DONE]
 	if variety:
 		filters["variety"] = variety
-	return frappe.get_all(
+	rows = frappe.get_all(
 		"Propagation Batch", filters=filters,
 		fields=["name", "batch_title", "variety", "variety_name", "current_stage",
 				"propagation_method", "propagation_protocol",
 				"start_date", "propagation_unit", "total_survived",
 				"available_to_dispatch", "total_mortality", "success_rate"],
 		order_by="start_date desc", limit=cint(limit) or 100)
+	# How far along its own route each batch is: routes differ in length, so the
+	# phone cannot work this out from one list of stages.
+	for r in rows:
+		seq = _methods.sequence(_methods.plan_of(r))
+		if r.current_stage == DONE:
+			r["progress_pct"] = 100
+		elif r.current_stage in seq:
+			r["progress_pct"] = round((seq.index(r.current_stage) + 1) * 100.0 / len(seq))
+		else:
+			r["progress_pct"] = 0
+	return rows
 
 
 @frappe.whitelist()
@@ -320,6 +334,7 @@ def disease_log(unit=None, batch=None, limit=50):
 
 
 @frappe.whitelist()
+@once
 def add_log(propagation_batch, activity_type, log_date=None, qty_done_today=0,
             mortality_today=0, observations=None, weather_conditions=None,
             disease=None, severity=None, affected_qty=0, treatment_applied=None,
@@ -420,6 +435,7 @@ def consignment_detail(consignment):
 
 
 @frappe.whitelist()
+@once
 def new_consignment(supplier, variety, qty_received, arrival_date=None,
                     form="Tissue Culture", warehouse=None,
                     rejected_warehouse=None, rate=0,
@@ -428,6 +444,7 @@ def new_consignment(supplier, variety, qty_received, arrival_date=None,
                     unit=None, submit=1):
 	"""Record an arrival. It gets its consignment number here."""
 	_guard()
+	_settings.app_allows("app_new_consignment")
 	return _ops.new_consignment(
 		supplier=supplier, variety=variety, qty_received=qty_received,
 		arrival_date=arrival_date, form=form, warehouse=warehouse,
@@ -438,6 +455,7 @@ def new_consignment(supplier, variety, qty_received, arrival_date=None,
 
 
 @frappe.whitelist()
+@once
 def check_consignment(consignment, accepted, rejected=0, readings=None,
                       reason=None, rejected_warehouse=None,
                       supplier_delivery_note=None):
@@ -451,11 +469,13 @@ def check_consignment(consignment, accepted, rejected=0, readings=None,
 
 # --------------------------------------------------------------------- the work
 @frappe.whitelist()
+@once
 def create_batch(plant_consignment, qty=None, propagation_unit=None,
                  propagation_method=None, start_date=None,
                  seedling_request=None, notes=None, submit=1):
 	"""Take a received consignment onto the bench."""
 	_guard()
+	_settings.app_allows("app_new_batch")
 	return _ops.create_batch(
 		plant_consignment=plant_consignment, qty=qty,
 		propagation_unit=propagation_unit, propagation_method=propagation_method,
@@ -464,15 +484,18 @@ def create_batch(plant_consignment, qty=None, propagation_unit=None,
 
 
 @frappe.whitelist()
+@once
 def move_batches(batches, stage=None, on_date=None, propagation_unit=None,
                  notes=None):
 	"""Move one batch or a whole bench to the next stage, or into a trough."""
 	_guard()
+	_settings.app_allows("app_move_batches")
 	return _ops.move_batches(batches=batches, stage=stage, on_date=on_date,
 	                         propagation_unit=propagation_unit, notes=notes)
 
 
 @frappe.whitelist()
+@once
 def record_mortality(batches, qty, log_date=None, observations=None):
 	"""Losses, across one batch or several."""
 	_guard()
@@ -489,12 +512,14 @@ def dispatch_targets(farm=None, unit=None, company=None):
 
 
 @frappe.whitelist()
+@once
 def dispatch_batch(propagation_batch, qty_dispatched, target_greenhouse=None,
                    farm=None, dispatch_date=None, grade=None,
                    seedling_request=None, source_warehouse=None, notes=None,
                    submit=1):
 	"""Send seedlings to the farm, moving the stock with them."""
 	_guard()
+	_settings.app_allows("app_dispatch")
 	return _ops.dispatch_batch(
 		propagation_batch=propagation_batch, qty_dispatched=qty_dispatched,
 		target_greenhouse=target_greenhouse, farm=farm,
@@ -538,6 +563,7 @@ def free_troughs(unit, on_date=None):
 
 
 @frappe.whitelist()
+@once
 def set_trough(trough, variety, form, plants, set_date=None, units=None,
                propagation_batch=None, crop_protocol_version=None,
                production_plan=None, notes=None, submit=1):
@@ -561,6 +587,7 @@ def set_trough(trough, variety, form, plants, set_date=None, units=None,
 
 
 @frappe.whitelist()
+@once
 def lift_trough(setting, lift_no, plants_taken, lift_date=None, destination=None,
                 notes=None, feed_plan=1):
 	"""Record a lift, and tell the production plan about it.
@@ -593,11 +620,21 @@ def lift_trough(setting, lift_no, plants_taken, lift_date=None, destination=None
 
 
 @frappe.whitelist()
+@once
 def stick_cuttings(log, qty=None, propagation_unit=None, start_date=None):
 	"""Stick the stems a Cutting log cut off a motherstock, as their own rooting batch."""
 	_guard()
+	_settings.app_allows("app_stick_cuttings")
 	return _ops.stick_cuttings(log=log, qty=qty, propagation_unit=propagation_unit,
 	                           start_date=start_date)
+
+
+# --------------------------------------------------------------- settings
+@frappe.whitelist()
+def settings():
+	"""What is switched on, and the site's defaults, as Propagation Settings has them."""
+	_guard()
+	return _settings.everything()
 
 
 # ---------------------------------------------------------------------------
@@ -648,18 +685,41 @@ def log_activities(batch=None):
 
 @frappe.whitelist()
 def batch_materials(batch):
-	"""The batch's material requests, and what is still to request."""
+	"""A batch's materials -- needed, requested, issued -- the requests made, and what
+	is still to request."""
 	_guard()
-	return _materials.materials(batch)
+	doc = frappe.get_doc("Propagation Batch", batch)
+	doc.check_permission("read")
+	return {
+		"rows": [{"item_code": r.item_code, "item_name": r.item_name, "uom": r.uom,
+		          "warehouse": r.warehouse, "needed": r.qty, "requested": r.requested_qty,
+		          "issued": r.issued_qty, "amount": r.amount} for r in doc.materials],
+		**_materials.materials(batch),
+	}
 
 
 @frappe.whitelist(methods=["POST"])
-def request_materials(batch, request_type=None):
-	"""A material request for the batch, prefilled with what is still to request."""
+@once
+def request_materials(batch, request_type=None, save=0, submit=0):
+	"""A material request for the batch, prefilled with what is still to request.
+
+	By default it comes back unsaved, for the phone to show and send. With save=1 it
+	is saved here (submit=1 also submits it), each line's expense account filled."""
 	_guard()
-	if request_type:
-		return _materials.make_material_request(batch, request_type=request_type)
-	return _materials.make_material_request(batch)
+	_settings.app_allows("app_request_materials")
+	draft = _materials.make_material_request(batch, request_type=request_type or None)
+	if not (cint(save) or cint(submit)):
+		return draft
+	mr = frappe.get_doc(draft)
+	missing = [r.item_code for r in mr.items if not r.get("expense_account")]
+	if missing and frappe.get_meta("Material Request Item").get_field("expense_account").reqd:
+		frappe.throw(_("No expense account for {0}. Set 'Expense materials to' in Propagation "
+		               "Settings, or an expense account on the item.").format(", ".join(missing)))
+	mr.insert()
+	if cint(submit):
+		mr.submit()
+	return {"material_request": mr.name, "docstatus": mr.docstatus,
+	        "items": [{"item_code": i.item_code, "qty": i.qty} for i in mr.items]}
 
 
 @frappe.whitelist()
@@ -712,6 +772,7 @@ def seedling_requests(company=None, include_closed=0):
 
 
 @frappe.whitelist(methods=["POST"])
+@once
 def new_seedling_request(required_by_date, items, priority=None, farm=None, reason=None,
 						 company=None, submit=1):
 	"""A seedling request from the phone: the varieties and how many, needed by a date."""
@@ -792,26 +853,39 @@ def stickable_logs(batch):
 						  fields=["name", "log_date", "qty_done_today"], order_by="log_date desc")
 
 
-# ---------------------------------------------------------------------------
-# The planning views the phone shows (deliveries to the farms, the farm's plan,
-# the motherstock build-up). The planning side owns these: they are read from
-# upande_production's summer-flowers planning_api when the site runs it and
-# keeps propagation plans. Otherwise they still answer, empty, with the site's
-# real farms and varieties, so the screens' choices work either way.
-# ---------------------------------------------------------------------------
-
-PRODUCTION_PLAN = "Summer Flower Production Plan"
-PLANNING_API = "upande_production.summer_flowers.planning_api"
+# ------------------------------------------------------------ what to order
+@frappe.whitelist()
+def what_to_order(protocol, plants=1000):
+	"""From a propagation protocol: plants to put in, stems, and every input, for this many."""
+	_guard()
+	return _methods.what_to_order(protocol, plants)
 
 
-def _planning_call(name):
-	"""The planning function, or None when this site does not keep plans."""
-	if not (frappe.db.exists("DocType", PLAN_DOCTYPE) and frappe.db.exists("DocType", PRODUCTION_PLAN)):
+# ----------------------------------------------------- the planning side
+# The production plan, crop protocol, motherstock and plant orders belong to the
+# planning side: summer flowers' own mobile API where that app is installed, or
+# upande_production's summer-flowers planning_api where planning has moved there.
+# The phone talks to this one module, so those calls are handed on here. Where no
+# planning side is installed, the three read views the phone opens on (deliveries,
+# the farm's plan, the motherstock build-up) still answer -- empty, but with the
+# site's real farms and varieties, so the screens' choices work; the rest answer
+# "not on this site".
+PLANNING_HOMES = ("upande_summer_flowers.mobile.api", "upande_production.summer_flowers.planning_api")
+PLAN_DOCTYPES = ("Summer Flower Propagation Plan", "Summer Flower Production Plan")
+WRITES = {"record_propagation_actual", "save_protocol", "submit_protocol_for_approval",
+          "draft_plant_receipt"}
+NO_PLANS = _("Plans are not kept on this site.")
+
+
+def _planning_module():
+	if not all(frappe.db.exists("DocType", dt) for dt in PLAN_DOCTYPES):
 		return None
-	try:
-		return frappe.get_attr(f"{PLANNING_API}.{name}")
-	except (ImportError, AttributeError):
-		return None
+	for home in PLANNING_HOMES:
+		try:
+			return frappe.get_module(home)
+		except ImportError:
+			continue
+	return None
 
 
 def _site_farms(unit=None):
@@ -826,36 +900,41 @@ def _site_varieties():
 	return [v["name"] for v in _ops.varieties(limit=500)]
 
 
-NO_PLANS = _("This site keeps no propagation plans.")
+# What the read views answer with no planning side: their own shape, empty.
+EMPTY_VIEWS = {
+	"delivery_schedule": lambda kw: {
+		"weeks": [], "rows": [], "totals": {"plants": 0, "delivered": 0, "outstanding": 0, "weeks": 0},
+		"farms": _site_farms(kw.get("unit")), "varieties": _site_varieties(), "reason": NO_PLANS},
+	"farm_plan": lambda kw: {
+		"farm": kw.get("farm"), "weeks": [], "own_units": [],
+		"totals": {"plants": 0, "weeks": 0, "from_own_units": 0}, "reason": NO_PLANS},
+	"motherstock_plan": lambda kw: {
+		"variety": kw.get("variety"), "farm": kw.get("farm"), "batches": [], "steps": [], "reason": NO_PLANS},
+}
 
 
-@frappe.whitelist()
-def delivery_schedule(farm=None, variety=None, from_date=None, weeks=None, include_past=None, unit=None):
-	"""What leaves for the farms, when, and whether it has gone yet."""
-	_guard()
-	fn = _planning_call("delivery_schedule")
-	if fn:
-		return fn(farm=farm, variety=variety, from_date=from_date, weeks=weeks, include_past=include_past)
-	return {"weeks": [], "rows": [], "totals": {"plants": 0, "delivered": 0, "outstanding": 0, "weeks": 0},
-			"farms": _site_farms(unit), "varieties": _site_varieties(), "reason": NO_PLANS}
+def _planning(name):
+	def call(**kwargs):
+		_guard()
+		module = _planning_module()
+		target = getattr(module, name, None) if module else None
+		if target is None:
+			if name in EMPTY_VIEWS:
+				return EMPTY_VIEWS[name](kwargs)
+			frappe.throw(NO_PLANS, frappe.DoesNotExistError)
+		target = getattr(target, "__wrapped__", target)
+		return target(**_declared(target, kwargs))
+
+	call.__name__ = name
+	call.__doc__ = "Answered by the planning side: %s" % name
+	if name in WRITES:
+		return frappe.whitelist(methods=["POST"])(once(call))
+	return frappe.whitelist()(call)
 
 
-@frappe.whitelist()
-def farm_plan(farm, variety=None, from_date=None, weeks=None, include_past=None, unit=None):
-	"""What the farm expects to receive, week by week, and where each lot is raised."""
-	_guard()
-	fn = _planning_call("farm_plan")
-	if fn:
-		return fn(farm, variety=variety, from_date=from_date, weeks=weeks, include_past=include_past)
-	return {"farm": farm, "weeks": [], "own_units": [],
-			"totals": {"plants": 0, "weeks": 0, "from_own_units": 0}, "reason": NO_PLANS}
-
-
-@frappe.whitelist()
-def motherstock_plan(variety=None, farm=None, plan=None, propagation_plan=None, unit=None):
-	"""How the cuttings for a variety are raised, and when they are cut."""
-	_guard()
-	fn = _planning_call("motherstock_plan")
-	if fn:
-		return fn(variety=variety, farm=farm, plan=plan, propagation_plan=propagation_plan)
-	return {"variety": variety, "farm": farm, "batches": [], "steps": [], "reason": NO_PLANS}
+for _name in ("production_plans", "propagation_detail", "record_propagation_actual",
+              "protocol_detail", "save_protocol", "submit_protocol_for_approval",
+              "motherstock_line", "motherstock_batches", "tc_suppliers", "open_plant_orders",
+              "draft_plant_receipt", "propagation_varieties", "propagation_schedule",
+              "delivery_schedule", "farm_plan", "motherstock_plan"):
+	globals()[_name] = _planning(_name)

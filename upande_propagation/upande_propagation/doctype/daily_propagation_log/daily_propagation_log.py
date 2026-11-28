@@ -27,6 +27,12 @@ class DailyPropagationLog(Document):
 	def on_update(self):
 		# Runs on insert and on update: the batch totals are derived from its logs.
 		recalculate_batch(self.propagation_batch)
+		if cint(frappe.db.get_value("Propagation Activity", self.activity_type, "starts_count")):
+			from upande_propagation.upande_propagation.doctype.propagation_batch.propagation_batch import (
+				count_put_in,
+			)
+
+			count_put_in(self.propagation_batch, self.qty_done_today)
 		if cint(frappe.db.get_value("Propagation Activity", self.activity_type, "adds_plants")):
 			from upande_propagation.upande_propagation.doctype.propagation_batch.propagation_batch import (
 				add_to_stage,
@@ -81,6 +87,11 @@ class DailyPropagationLog(Document):
 			)
 		if getdate(self.log_date) > getdate(today()):
 			frappe.throw(_("Log Date cannot be in the future."))
+		from upande_propagation import prop_settings as ps
+
+		back = cint(ps.value("max_backdate_days"))
+		if back and self.is_new() and (getdate(today()) - getdate(self.log_date)).days > back:
+			frappe.throw(_("Logs can go back {0} days at most (Propagation Settings).").format(back))
 
 	def validate_activity(self):
 		"""Only on a new log, and only on the activity actually chosen.

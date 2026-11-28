@@ -78,5 +78,9 @@ def link_consignment(doc, method=None):
 	"""Plant Consignment validate: name the plan it was bought for, if it does not."""
 	if doc.get("propagation_plan") or not available():
 		return
+	from upande_propagation import prop_settings as ps
+
+	if not ps.on("link_consignments_to_plans"):
+		return
 	doc.propagation_plan = plan_for(doc.variety, doc.warehouse, doc.arrival_date,
 	                                doc.purchase_order)
