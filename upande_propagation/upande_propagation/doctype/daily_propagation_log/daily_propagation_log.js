@@ -8,7 +8,33 @@ frappe.ui.form.on("Daily Propagation Log", {
 		}));
 	},
 
+	activity_type(frm) {
+		frm.trigger("show_one_figure");
+	},
+
+	// Each activity records one thing: a loss records deaths, scouting what was
+	// seen, everything else how many.
+	show_one_figure(frm) {
+		const act = frm.doc.activity_type;
+		if (!act) {
+			frm.toggle_display(["qty_done_today", "mortality_today"], false);
+			return;
+		}
+		frappe.db.get_value("Propagation Activity", act, ["records_losses", "is_scouting"]).then((r) => {
+			const k = r.message || {};
+			const loss = !!k.records_losses;
+			const scout = !!k.is_scouting;
+			frm.toggle_display("mortality_today", loss);
+			frm.toggle_display("qty_done_today", !loss && !scout);
+			if (frm.is_new()) {
+				if (!loss) frm.set_value("mortality_today", 0);
+				if (loss || scout) frm.set_value("qty_done_today", 0);
+			}
+		});
+	},
+
 	refresh(frm) {
+		frm.trigger("show_one_figure");
 		if (!frm.doc.propagation_batch) {
 			return;
 		}

@@ -20,6 +20,8 @@
   "cb_batches",
   "link_consignments_to_plans",
   "max_backdate_days",
+  "add_on_window_days",
+  "allow_previous_stage_logs",
   "section_durations",
   "stage_durations",
   "tab_materials",
@@ -127,6 +129,19 @@
    "fieldtype": "Int",
    "label": "Logs may go back (days)",
    "non_negative": 1
+  },
+  {
+   "fieldname": "add_on_window_days",
+   "fieldtype": "Int",
+   "label": "Days a new batch takes more put in",
+   "default": "7",
+   "non_negative": 1
+  },
+  {
+   "fieldname": "allow_previous_stage_logs",
+   "fieldtype": "Check",
+   "label": "Allow corrections to earlier stages",
+   "default": "0"
   },
   {
    "fieldname": "section_durations",

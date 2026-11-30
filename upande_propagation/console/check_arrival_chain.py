@@ -203,7 +203,7 @@ def main():
 	b = ops.create_batch(cname, qty=500, propagation_unit=unit)
 	print("batch:", b)
 	check("batch carries the consignment number",
-		b["batch"].startswith("PB-" + ccode), b["batch"])
+		frappe.db.get_value("Propagation Batch", b["batch"], "consignment_code") == ccode, b["batch"])
 	check("tissue culture starts at sticking", b["stage"] == "Sticking", b["stage"])
 	b2 = ops.create_batch(cname, qty=400, propagation_unit=unit)
 	check("the rest went into a second batch", b2["batch"] != b["batch"], b2["batch"])

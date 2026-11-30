@@ -119,6 +119,23 @@ def _cutting_rounds(batch):
 	                       {"propagation_batch": batch, "activity_type": "Cutting"})
 
 
+def put_in_activities(method):
+	"""The counts that put plants into a batch: those of the protocol's opening
+	stages -- cut, stuck, sown, deflasked -- up to the first stage that is not
+	a put-in. Grafting further down a seed route, or cuttings taken off grown
+	motherstock, are not."""
+	starts = {a.name for a in pm.activities() if cint(a.get("starts_count"))}
+	rows = pm._rows(method)
+	if not rows:
+		return set(pm.count_activities(method)[:1])
+	out = set()
+	for r in rows:
+		if r.count_activity not in starts:
+			break
+		out.add(r.count_activity)
+	return out
+
+
 def batch_activities(batch, on_date=None):
 	"""Every activity, each with a verdict and the reason behind it.
 
@@ -130,7 +147,7 @@ def batch_activities(batch, on_date=None):
 		"Propagation Batch", batch,
 		["name", "variety", "variety_name", "current_stage", "docstatus",
 		 "plant_consignment", "company", "propagation_unit", "propagation_method",
-		 "propagation_protocol"],
+		 "propagation_protocol", "start_date"],
 		as_dict=True)
 	if not doc:
 		frappe.throw(_("No such batch: {0}").format(batch))
@@ -224,6 +241,30 @@ def _verdict(doc, activity, here, form, version, stages, steps, spec, on_date,
 		                    "forward first.").format(activity, target,
 		                                             doc.current_stage),
 		        "next_allowed_on": None}
+
+	# Once the batch has moved on, an earlier stage is closed: work logged
+	# there now would rewrite a stage the plants have left. A correction can
+	# be let through from Propagation Settings.
+	if target and here >= 0 and pm.stage_index(target, method) < here and \
+			not ps.on("allow_previous_stage_logs"):
+		return {"allowed": False,
+		        "reason": _("{0} belongs to {1}, and this batch has moved on to {2}. "
+		                    "Corrections to earlier stages are switched off in "
+		                    "Propagation Settings.").format(activity, target, doc.current_stage),
+		        "next_allowed_on": None}
+
+	# The count that puts plants into a new batch -- stuck, sown, deflasked --
+	# can be added to for a while after it starts, then the batch is closed to
+	# more and the next lot is a new batch.
+	window = ps.add_on_window_days()
+	if window and doc.get("start_date") and activity in put_in_activities(method):
+		closes = add_days(getdate(doc.start_date), window)
+		if getdate(on_date) > closes:
+			return {"allowed": False,
+			        "reason": _("More {0} on this batch closed on {1}, {2} days after it "
+			                    "started. Start a new batch for the next lot.").format(
+				        activity.lower(), closes, window),
+			        "next_allowed_on": None}
 
 	# 2. What arrived. A rooted cutting has been stuck already, by the supplier.
 	# Unless the batch's own route does that work: tissue culture grown on into

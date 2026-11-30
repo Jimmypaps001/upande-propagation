@@ -25,28 +25,34 @@ class DailyPropagationLog(Document):
 		self.set_batch_details()
 
 	def on_update(self):
-		# Runs on insert and on update: the batch totals are derived from its logs.
-		recalculate_batch(self.propagation_batch)
-		if cint(frappe.db.get_value("Propagation Activity", self.activity_type, "starts_count")):
-			from upande_propagation.upande_propagation.doctype.propagation_batch.propagation_batch import (
-				count_put_in,
-			)
-
-			count_put_in(self.propagation_batch, self.qty_done_today)
-		if cint(frappe.db.get_value("Propagation Activity", self.activity_type, "adds_plants")):
+		# Runs on insert and on update: the batch moves on first, then the
+		# stage the count belongs to is set to what all its logs add up to,
+		# then the totals are derived from the logs.
+		kind = frappe.db.get_value("Propagation Activity", self.activity_type,
+		                           ["starts_count", "adds_plants", "records_losses", "is_scouting"],
+		                           as_dict=True) or frappe._dict()
+		method = pm.plan_of(frappe.db.get_value("Propagation Batch", self.propagation_batch,
+		                                   ["propagation_protocol", "propagation_method"], as_dict=True))
+		stage = pm.activity_stage(self.activity_type, method)
+		maybe_advance_stage(
+			self.propagation_batch,
+			stage,
+			on_date=self.log_date,
+			qty=cint(self.qty_done_today) or None,
+		)
+		if cint(kind.adds_plants):
 			from upande_propagation.upande_propagation.doctype.propagation_batch.propagation_batch import (
 				add_to_stage,
 			)
 
 			add_to_stage(self.propagation_batch, self.qty_done_today)
-		method = pm.plan_of(frappe.db.get_value("Propagation Batch", self.propagation_batch,
-		                                   ["propagation_protocol", "propagation_method"], as_dict=True))
-		maybe_advance_stage(
-			self.propagation_batch,
-			pm.activity_stage(self.activity_type, method),
-			on_date=self.log_date,
-			qty=cint(self.qty_done_today) or None,
-		)
+		elif cint(self.qty_done_today) and (stage or cint(kind.starts_count)):
+			from upande_propagation.upande_propagation.doctype.propagation_batch.propagation_batch import (
+				count_put_in,
+			)
+
+			count_put_in(self.propagation_batch, self.activity_type)
+		recalculate_batch(self.propagation_batch)
 		self.load_running_totals()
 
 	def on_trash(self):
@@ -123,8 +129,21 @@ class DailyPropagationLog(Document):
 			if not cint(self.affected_qty) and not (self.observations or "").strip():
 				frappe.throw(_("Say how many plants are affected, or what you saw."))
 			return
+		# Each activity records one thing. Deaths go on a Mortality Count, so a
+		# count is a count and a loss is never hidden inside one.
+		kind = frappe.db.get_value("Propagation Activity", self.activity_type,
+		                           ["records_losses"], as_dict=True) or frappe._dict()
+		if cint(kind.records_losses):
+			if self.is_new() and cint(self.qty_done_today):
+				frappe.throw(_("{0} records plants that died only.").format(self.activity_type))
+			if not cint(self.mortality_today):
+				frappe.throw(_("Say how many plants died."))
+			return
+		if self.is_new() and cint(self.mortality_today):
+			frappe.throw(_("{0} records how many only. Log plants that died as a Mortality Count.")
+			             .format(self.activity_type))
 		if not cint(self.qty_done_today) and not cint(self.mortality_today):
-			frappe.throw(_("Record either work done or mortality — a log of zeroes says nothing."))
+			frappe.throw(_("Say how many."))
 
 	def set_batch_details(self):
 		batch = frappe.db.get_value(

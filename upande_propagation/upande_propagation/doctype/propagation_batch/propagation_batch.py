@@ -24,21 +24,19 @@ def stage_index(stage, method=None):
 
 class PropagationBatch(Document):
 	def autoname(self):
-		# `format:...-{####}` drew its counter from the site-wide empty-prefix
-		# Series row, so batch numbers were neither per-week nor sequential.
+		"""Day.week.year of planting: Monday 01 to Sunday 07, the ISO week and
+		its year -- 02.48.2026 was started on Tuesday of week 48. A second
+		batch started the same day is 02.48.2026-2, then -3."""
 		self.set_iso_week_year()
-		if self.plant_consignment:
-			# The arrival's number is the thread that runs gate -> bench -> farm,
-			# so a batch raised from a consignment carries it rather than opening
-			# a second numbering nobody can tie back.
-			code = self.consignment_code or frappe.db.get_value(
-				"Plant Consignment", self.plant_consignment, "consignment")
-			if code:
-				self.name = make_autoname(f"PB-{code}-.###")
-				return
-		week = cint(self.iso_week) or getdate(today()).isocalendar()[1]
-		year = cint(self.iso_year) or getdate(today()).isocalendar()[0]
-		self.name = make_autoname(f"PB-{year}-W{week:02d}-.####")
+		year, week, day = getdate(self.start_date or today()).isocalendar()
+		base = f"{day:02d}.{week:02d}.{year}"
+		if not frappe.db.exists("Propagation Batch", base):
+			self.name = base
+			return
+		taken = frappe.db.sql_list("select name from `tabPropagation Batch` where name like %s",
+		                           (base + "-%",))
+		n = max([cint(t.rsplit("-", 1)[1]) for t in taken] + [1]) + 1
+		self.name = f"{base}-{n}"
 
 	def validate(self):
 		self.set_site_defaults()
@@ -554,14 +552,30 @@ def update_request(seedling_request):
 	update_fulfilment(seedling_request)
 
 
-def count_put_in(batch_name, qty):
-	"""What was counted going in is the truth, whatever was planned: the stage
-	the batch is at holds at least that many."""
+def count_put_in(batch_name, activity):
+	"""A stage holds what its count logs add up to.
+
+	399 stuck yesterday and 101 today is 500 in the stage, not 101: every log of
+	the count adds to it. The stage the count belongs to is the protocol's, or
+	the one the batch is at for a count no stage owns. The stage the plants came
+	from cannot have let out more than it held."""
 	batch = frappe.get_doc("Propagation Batch", batch_name)
-	row = next((r for r in batch.stages if r.stage == batch.current_stage and not r.end_date), None)
-	if not row or cint(qty) <= cint(row.qty_entered):
+	plan = pm.plan_of(batch)
+	stage = pm.activity_stage(activity, plan) or batch.current_stage
+	# Stems cut off a motherstock are not plants in the stage.
+	if activity == "Cutting" and pm.stage_index(stage, plan) > 0:
 		return
-	row.qty_entered = cint(qty)
+	total = cint(frappe.db.sql(
+		"""select sum(qty_done_today) from `tabDaily Propagation Log`
+		where propagation_batch=%s and activity_type=%s""", (batch_name, activity))[0][0])
+	rows = list(batch.stages or [])
+	row = next((r for r in reversed(rows) if r.stage == stage), None)
+	if not row or not total or cint(row.qty_entered) == total:
+		return
+	row.qty_entered = total
+	before = rows[rows.index(row) - 1] if rows.index(row) > 0 else None
+	if before and before.end_date:
+		before.qty_exited = min(total, cint(before.qty_entered)) if cint(before.qty_entered) else total
 	batch.flags.ignore_permissions = True
 	batch.save()
 

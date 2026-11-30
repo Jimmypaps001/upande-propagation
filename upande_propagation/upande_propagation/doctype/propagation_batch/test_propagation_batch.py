@@ -82,16 +82,20 @@ class TestPropagationBatch(IntegrationTestCase):
 		return batch
 
 	def log(self, batch, activity, qty, mortality=0, day_offset=0):
-		return frappe.get_doc(
+		# A count records how many only; deaths go on their own Mortality Count.
+		doc = frappe.get_doc(
 			{
 				"doctype": "Daily Propagation Log",
 				"log_date": add_days(today(), day_offset),
 				"propagation_batch": batch.name,
 				"activity_type": activity,
-				"qty_done_today": qty,
-				"mortality_today": mortality,
+				"qty_done_today": 0 if activity == "Mortality Count" else qty,
+				"mortality_today": qty if activity == "Mortality Count" else 0,
 			}
 		).insert()
+		if mortality and activity != "Mortality Count":
+			self.log(batch, "Mortality Count", mortality, day_offset=day_offset)
+		return doc
 
 	def dispatch(self, batch, qty, request=None, submit=True, **kwargs):
 		values = {
@@ -119,13 +123,16 @@ class TestPropagationBatch(IntegrationTestCase):
 
 	# -------------------------------------------------------------------- tests
 
-	def test_naming_is_a_per_week_sequence(self):
+	def test_naming_is_day_week_year_of_planting(self):
 		batch = self.make_batch(submit=False)
-		iso_year, iso_week, _weekday = getdate(today()).isocalendar()
+		iso_year, iso_week, weekday = getdate(batch.start_date).isocalendar()
 
 		self.assertEqual(batch.iso_week, iso_week)
 		self.assertEqual(batch.iso_year, iso_year)
-		self.assertTrue(batch.name.startswith(f"PB-{iso_year}-W{iso_week:02d}-"))
+		base = f"{weekday:02d}.{iso_week:02d}.{iso_year}"
+		self.assertTrue(batch.name == base or batch.name.startswith(base + "-"))
+		second = self.make_batch(submit=False)
+		self.assertTrue(second.name.startswith(base + "-"))
 		self.assertNotIn("/", batch.name)
 
 	def test_batch_title_is_interpolated(self):

@@ -22,7 +22,7 @@ documents that claim to be the same delivery.
 The number is not the document name on its own -- a bare `2026-42-04` in a list
 of links reads like a date and nothing else -- so the document is `PC-2026-42-04`
 and the bare code lives on `consignment`, which is the title field and the thing
-that carries into `PB-2026-42-04-0001` and onto the dispatch.
+that carries onto each batch's consignment code and onto the dispatch.
 
 What this does NOT do
 ---------------------
