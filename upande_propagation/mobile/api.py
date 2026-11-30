@@ -971,3 +971,23 @@ def on_plan(unit=None, plan=None, limit=20):
 		"requests": _on.requests_status(company) if requests else [],
 		"incoming": _on.incoming(names[: cint(limit) or 20], company, with_requests=requests),
 	}
+
+
+# ------------------------------------------------------- actual vs protocol
+@frappe.whitelist()
+def batch_performance(batch):
+	"""Each stage of a batch: days and losses, actual against its protocol."""
+	_guard()
+	from upande_propagation import performance as _perf
+
+	frappe.get_doc("Propagation Batch", batch).check_permission("read")
+	return _perf.batch_performance(batch)
+
+
+@frappe.whitelist()
+def performance(unit=None, months=6):
+	"""The unit's batches against their protocols: per stage, per variety, and who is late."""
+	_guard()
+	from upande_propagation import performance as _perf
+
+	return _perf.unit_performance(unit=unit, months=months)
