@@ -80,7 +80,7 @@ def link_consignment(doc, method=None):
 		return
 	from upande_propagation import prop_settings as ps
 
-	if not ps.on("link_consignments_to_plans"):
+	if not ps.on("link_consignments_to_plans") or not ps.uses_production_planning():
 		return
 	doc.propagation_plan = plan_for(doc.variety, doc.warehouse, doc.arrival_date,
 	                                doc.purchase_order)

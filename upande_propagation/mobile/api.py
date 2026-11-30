@@ -947,17 +947,27 @@ for _name in ("production_plans", "propagation_detail", "record_propagation_actu
 @frappe.whitelist()
 def on_plan(unit=None, plan=None, limit=20):
 	"""Are we on plan: from what has arrived, what will reach the farm against
-	what was promised; and the seedling requests still open."""
+	what was promised; what is coming in; and the seedling requests still open.
+	Only the plans this site keeps -- production planning, seedling requests or
+	both, as Propagation Settings says."""
 	_guard()
 	from upande_propagation import on_plan as _on
 
 	if plan:
 		return _on.plan_status(plan)
 	company = _ops.company_of(unit) if unit else None
+	planning = _settings.uses_production_planning()
+	requests = _settings.uses_seedling_requests()
+	names = _on.plans_for(unit, company) if planning else []
 	plans = []
-	for name in _on.plans_for(unit, company)[: cint(limit) or 20]:
+	for name in names[: cint(limit) or 20]:
 		try:
 			plans.append(_on.plan_status(name))
 		except Exception:
 			frappe.log_error(frappe.get_traceback(), "on_plan %s" % name)
-	return {"plans": plans, "requests": _on.requests_status(company)}
+	return {
+		"source": _settings.value("plan_source") or "Both",
+		"plans": plans,
+		"requests": _on.requests_status(company) if requests else [],
+		"incoming": _on.incoming(names[: cint(limit) or 20], company, with_requests=requests),
+	}

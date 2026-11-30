@@ -182,6 +182,16 @@ class PropagationBatch(Document):
 		if not self.raised_for:
 			self.raised_for = ("Seedling Request" if self.seedling_request
 			                   else "Propagation Plan" if self.propagation_plan else "Own")
+		from upande_propagation import prop_settings as ps
+
+		# Only the plans this site keeps: Propagation Settings says which.
+		if self.raised_for == "Propagation Plan" and not ps.uses_production_planning():
+			frappe.throw(_("This site does not plan propagation through production planning "
+			               "(Propagation Settings). Raise the batch for a seedling request or "
+			               "as the unit's own."))
+		if self.raised_for == "Seedling Request" and not ps.uses_seedling_requests():
+			frappe.throw(_("This site does not take seedling requests (Propagation Settings). "
+			               "Raise the batch for a propagation plan or as the unit's own."))
 
 	def _planned_for(self):
 		"""(farm, crop protocol version) this batch was planned for, where known."""

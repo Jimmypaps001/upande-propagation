@@ -125,3 +125,43 @@ def requests_status(company=None):
 		out.append(dict(r, outstanding=left,
 		                overdue=bool(r.required_by_date and getdate(r.required_by_date) < on and left)))
 	return out
+
+
+def incoming(plans, company=None, with_requests=True, weeks_back=4):
+	"""What is coming to the unit, soonest first.
+
+	From production planning: each delivery still to arrive -- the variety,
+	tissue culture or roots, how many, from whom, and the farm week it is for;
+	one a few weeks overdue stays on the list, marked late. From seedling
+	requests: what each farm has asked for and still has to get, by when.
+	"""
+	on = getdate(today())
+	out = []
+	for name in plans:
+		doc = frappe.get_doc(PLAN, name)
+		for r in doc.get("intake") or []:
+			if cint(r.actual_units) or not r.week_start_date:
+				continue
+			when = getdate(r.week_start_date)
+			if (on - when).days > 7 * weeks_back:
+				continue
+			out.append({
+				"kind": "Delivery", "date": str(when), "week": r.week_iso or _iso(when),
+				"variety": doc.variety, "farm": doc.farm, "form": r.form, "source": r.source,
+				"units": cint(r.units), "plants": cint(r.plants), "to_farm_week": _iso(r.deliver_on),
+				"late": when < on, "plan": doc.name,
+			})
+	if with_requests and frappe.db.table_exists("Seedling Request"):
+		for q in requests_status(company):
+			if not q["outstanding"]:
+				continue
+			items = frappe.get_all("Seedling Request Item", filters={"parent": q["name"]},
+			                       fields=["variety", "qty_requested", "qty_dispatched"])
+			out.append({
+				"kind": "Request", "date": str(q["required_by_date"]) if q["required_by_date"] else None,
+				"week": _iso(q["required_by_date"]), "farm": q["farm"], "request": q["name"],
+				"priority": q["priority"], "plants": q["outstanding"], "late": q["overdue"],
+				"varieties": [{"variety": i.variety, "qty": max(0, cint(i.qty_requested) - cint(i.qty_dispatched))}
+				              for i in items],
+			})
+	return sorted(out, key=lambda x: x["date"] or "9999")
