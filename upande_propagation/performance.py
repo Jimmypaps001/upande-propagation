@@ -84,16 +84,62 @@ def batch_performance(batch):
 	}
 
 
-def unit_performance(unit=None, months=6, limit=300):
-	"""Across the unit's batches: per stage, per variety, and who is running late."""
-	since = add_days(today(), -30 * cint(months or 6))
-	filters = {"docstatus": 1, "start_date": [">=", since]}
+def _crops():
+	"""{(doctype, name): crop type} for protocols, routes, and varieties by their protocol."""
+	out = {}
+	for dt in ("Propagation Protocol", "Propagation Route"):
+		for r in frappe.get_all(dt, fields=["name", "crop_type"]):
+			out[(dt, r.name)] = r.crop_type
+	for r in frappe.get_all("Propagation Protocol", filters={"crop_type": ["is", "set"]},
+	                        fields=["variety", "crop_type"], order_by="modified asc"):
+		out[("Item", r.variety)] = r.crop_type
+	return out
+
+
+def _batches(unit=None, from_date=None, to_date=None, months=6, raised_for=None, state=None):
+	filters = {"docstatus": 1}
+	since = getdate(from_date) if from_date else getdate(add_days(today(), -30 * cint(months or 6)))
+	filters["start_date"] = ["between", [since, getdate(to_date or today())]]
 	if unit:
 		filters["propagation_unit"] = unit
-	names = frappe.get_all("Propagation Batch", filters=filters, pluck="name",
-	                       order_by="start_date desc", limit=cint(limit) or 300)
-	stages, varieties, late = {}, {}, []
+	if raised_for:
+		filters["raised_for"] = raised_for
+	if state == "Running":
+		filters["current_stage"] = ["!=", DONE]
+	elif state == "Finished":
+		filters["current_stage"] = DONE
+	rows = frappe.get_all("Propagation Batch", filters=filters,
+	                      fields=["name", "variety", "propagation_protocol", "propagation_method"],
+	                      order_by="start_date desc", limit=500)
+	crops = _crops()
+	for r in rows:
+		r.crop = (crops.get(("Propagation Protocol", r.propagation_protocol))
+		          or crops.get(("Propagation Route", r.propagation_method))
+		          or crops.get(("Item", r.variety)) or "")
+		r.route = r.propagation_method or ""
+	return since, rows
+
+
+def unit_performance(unit=None, months=6, limit=300, from_date=None, to_date=None, crop=None,
+                     variety=None, route=None, stage=None, raised_for=None, state=None):
+	"""Across the unit's batches: per stage, per crop, per variety, and who is running late.
+
+	Filters: the start-date window (from/to, else the last `months`), crop type,
+	variety, route, what the batch was raised for, running or finished, and a
+	stage (only that stage's figures and late batches)."""
+	since, rows = _batches(unit, from_date, to_date, months, raised_for, state)
+	options = {
+		"crops": sorted({r.crop for r in rows if r.crop}),
+		"varieties": sorted({r.variety for r in rows if r.variety}),
+		"routes": sorted({r.route for r in rows if r.route}),
+	}
+	rows = [r for r in rows if (not crop or r.crop == crop) and (not variety or r.variety == variety)
+	        and (not route or r.route == route)][: cint(limit) or 300]
+	names = [r.name for r in rows]
+	crop_of = {r.name: r.crop for r in rows}
+	stages, varieties, crops, late = {}, {}, {}, []
 	order = pm.display_order()
+	seen_stages = set()
 	for name in names:
 		try:
 			p = batch_performance(name)
@@ -101,6 +147,9 @@ def unit_performance(unit=None, months=6, limit=300):
 			frappe.log_error(frappe.get_traceback(), "batch performance %s" % name)
 			continue
 		for r in p["stages"]:
+			seen_stages.add(r["stage"])
+			if stage and r["stage"] != stage:
+				continue
 			s = stages.setdefault(r["stage"], {"stage": r["stage"], "batches": 0, "days": 0,
 			                                   "expected_days": 0, "entered": 0, "died": 0,
 			                                   "expected_loss": 0.0, "closed": 0})
@@ -116,12 +165,14 @@ def unit_performance(unit=None, months=6, limit=300):
 				late.append({"batch": name, "variety": p["variety"], "stage": r["stage"],
 				             "days": r["days"], "expected_days": r["expected_days"],
 				             "days_over": r["days_over"]})
-		v = varieties.setdefault(p["variety"], {"variety": p["variety"], "batches": 0, "put_in": 0,
-		                                        "standing": 0, "expected_standing": 0.0})
-		v["batches"] += 1
-		v["put_in"] += p["put_in"]
-		v["standing"] += p["standing"]
-		v["expected_standing"] += p["put_in"] * (p["expected_survival_pct"] or 100.0) / 100.0
+		for key, bucket in ((p["variety"], varieties), (crop_of.get(name) or "—", crops)):
+			v = bucket.setdefault(key, {"name": key, "batches": 0, "put_in": 0,
+			                            "standing": 0, "expected_standing": 0.0})
+			v["batches"] += 1
+			v["put_in"] += p["put_in"]
+			v["standing"] += p["standing"]
+			v["expected_standing"] += p["put_in"] * (p["expected_survival_pct"] or 100.0) / 100.0
+	options["stages"] = [s for s in order if s in seen_stages] + sorted(seen_stages - set(order))
 	stage_rows = []
 	for s in sorted(stages.values(), key=lambda x: order.index(x["stage"]) if x["stage"] in order else 999):
 		stage_rows.append({
@@ -132,18 +183,27 @@ def unit_performance(unit=None, months=6, limit=300):
 			"expected_loss_pct": round(s["expected_loss"] * 100.0 / s["entered"], 1) if s["entered"] else 0.0,
 			"died": s["died"],
 		})
-	variety_rows = sorted(({
-		"variety": v["variety"], "batches": v["batches"], "put_in": v["put_in"], "standing": v["standing"],
-		"survival_pct": round(v["standing"] * 100.0 / v["put_in"], 1) if v["put_in"] else None,
-		"expected_survival_pct": round(v["expected_standing"] * 100.0 / v["put_in"], 1) if v["put_in"] else None,
-	} for v in varieties.values()), key=lambda x: -(x["put_in"] or 0))
+
+	def survival(bucket, key):
+		return sorted(({
+			key: v["name"], "batches": v["batches"], "put_in": v["put_in"], "standing": v["standing"],
+			"survival_pct": round(v["standing"] * 100.0 / v["put_in"], 1) if v["put_in"] else None,
+			"expected_survival_pct": round(v["expected_standing"] * 100.0 / v["put_in"], 1) if v["put_in"] else None,
+			"expected_standing": round(v["expected_standing"]),
+		} for v in bucket.values()), key=lambda x: -(x["put_in"] or 0))
+
+	variety_rows = survival(varieties, "variety")
+	crop_rows = survival(crops, "crop")
 	put_in = sum(v["put_in"] for v in variety_rows)
 	standing = sum(v["standing"] for v in variety_rows)
 	return {
-		"batches": len(names), "since": str(since),
+		"batches": len(names), "since": str(since), "to": str(getdate(to_date or today())),
 		"put_in": put_in, "standing": standing,
+		"expected_standing": sum(v["expected_standing"] for v in variety_rows),
+		"expected_survival_pct": round(sum(v["expected_standing"] for v in variety_rows) * 100.0 / put_in, 1) if put_in else None,
+		"expected_died": round(sum(s["expected_loss"] for s in stages.values())),
 		"died": sum(s["died"] for s in stage_rows),
 		"survival_pct": round(standing * 100.0 / put_in, 1) if put_in else None,
-		"stages": stage_rows, "varieties": variety_rows,
+		"stages": stage_rows, "varieties": variety_rows, "crops": crop_rows, "options": options,
 		"late": sorted(late, key=lambda x: -x["days_over"]),
 	}

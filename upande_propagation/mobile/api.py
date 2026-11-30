@@ -985,9 +985,12 @@ def batch_performance(batch):
 
 
 @frappe.whitelist()
-def performance(unit=None, months=6):
-	"""The unit's batches against their protocols: per stage, per variety, and who is late."""
+def performance(unit=None, months=6, from_date=None, to_date=None, crop=None, variety=None,
+                route=None, stage=None, raised_for=None, state=None):
+	"""The unit's batches against their protocols: per stage, crop and variety, and who is late."""
 	_guard()
 	from upande_propagation import performance as _perf
 
-	return _perf.unit_performance(unit=unit, months=months)
+	return _perf.unit_performance(unit=unit, months=months, from_date=from_date, to_date=to_date,
+	                              crop=crop, variety=variety, route=route, stage=stage,
+	                              raised_for=raised_for, state=state)
