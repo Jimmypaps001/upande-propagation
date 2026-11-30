@@ -162,7 +162,7 @@ def batch_activities(batch, on_date=None):
 		# the batch is: a count for the next stage is how plants move on.
 		target = pm.activity_stage(activity, pm.plan_of(doc))
 		moves_to = target if target and pm.stage_index(target, pm.plan_of(doc)) > here else None
-		out.append(dict(activity=activity, moves_to=moves_to, **verdict))
+		out.append(dict(activity=activity, stage=target, moves_to=moves_to, **verdict))
 
 	return {
 		"batch": doc.name,
@@ -182,6 +182,7 @@ def batch_activities(batch, on_date=None):
 		"cutting_rounds": _cutting_rounds(doc.name),
 		"activities": out,
 		"allowed": [a["activity"] for a in out if a["allowed"]],
+		"stages": pm.sequence(pm.plan_of(doc)),
 	}
 
 
