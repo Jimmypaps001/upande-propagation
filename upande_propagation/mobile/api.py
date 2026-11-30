@@ -941,3 +941,23 @@ for _name in ("production_plans", "propagation_detail", "record_propagation_actu
               "draft_plant_receipt", "propagation_varieties", "propagation_schedule",
               "delivery_schedule", "farm_plan", "motherstock_plan"):
 	globals()[_name] = _planning(_name)
+
+
+# ---------------------------------------------------------------- on plan?
+@frappe.whitelist()
+def on_plan(unit=None, plan=None, limit=20):
+	"""Are we on plan: from what has arrived, what will reach the farm against
+	what was promised; and the seedling requests still open."""
+	_guard()
+	from upande_propagation import on_plan as _on
+
+	if plan:
+		return _on.plan_status(plan)
+	company = _ops.company_of(unit) if unit else None
+	plans = []
+	for name in _on.plans_for(unit, company)[: cint(limit) or 20]:
+		try:
+			plans.append(_on.plan_status(name))
+		except Exception:
+			frappe.log_error(frappe.get_traceback(), "on_plan %s" % name)
+	return {"plans": plans, "requests": _on.requests_status(company)}
