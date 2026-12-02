@@ -177,6 +177,15 @@ def summary(batch, detail=True):
 		"put_in": put_in, "in_trays": in_trays, "died_in_trays": died_in_trays,
 		"lifts": lifts, "potted": potted, "pots": pots,
 		"plants_per_pot": plants_per_pot(b, v), "died_in_pots": died_in_pots,
+		# Bench the pots take, at the protocol's pots to the square metre.
+		"pots_per_sqm": flt(v.get("pots_per_sqm")) if v else 0.0,
+		"bench_sqm": round(pots / flt(v.get("pots_per_sqm")), 1)
+		if v and flt(v.get("pots_per_sqm")) else 0.0,
+		"troughs": frappe.get_all("Trough Setting", filters={"propagation_batch": b.name,
+		                                                     "docstatus": ["<", 2]},
+		                          fields=["name", "trough", "plants", "plants_lifted",
+		                                  "plants_remaining", "status", "set_date"])
+		if frappe.db.table_exists("Trough Setting") else [],
 		"mother_plants": mother_plants,
 		"first_potted": str(first_potted) if first_potted else None,
 		"weeks_on_pot": weeks_on_pot,

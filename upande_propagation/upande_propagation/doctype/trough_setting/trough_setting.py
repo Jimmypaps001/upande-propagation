@@ -176,6 +176,15 @@ class TroughSetting(Document):
 		taken = sum(cint(r.plants_taken) for r in rows if r.lift_date)
 		self.plants_lifted = taken
 		self.plants_remaining = max(0, cint(self.plants) - taken)
+		if self.plants_remaining and self.propagation_batch and taken:
+			# Plants that died in the trough are not still in it. Its batch's
+			# trays say how many are actually left to lift.
+			from upande_propagation import motherstock as ms
+
+			batch = frappe.get_doc("Propagation Batch", self.propagation_batch)
+			if ms.is_motherstock(batch):
+				self.plants_remaining = min(self.plants_remaining,
+				                            ms.summary(batch, detail=False)["in_trays"])
 		for r in rows:
 			# A lift nobody scheduled -- a crop lifted as it is ready -- has
 			# nothing to fall short of.

@@ -627,6 +627,10 @@ def lift_trough(setting, lift_no, plants_taken, lift_date=None, destination=None
 			potted = add_log.__wrapped__(doc.propagation_batch, ms.POTTING, log_date=row.lift_date,
 			                 qty_done_today=plants_taken, plants_per_pot=plants_per_pot,
 			                 observations=_("Lift {0} off {1}").format(lift_no, doc.trough))
+			# The trays now hold that many fewer: read the trough again, so the
+			# last live plant lifted frees it even where some died in it.
+			doc.reload()
+			doc.save()
 	fed = None
 	if cint(feed_plan):
 		from upande_summer_flowers.summer_flowers import trough_actuals

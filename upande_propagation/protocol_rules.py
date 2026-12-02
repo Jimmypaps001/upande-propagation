@@ -33,7 +33,7 @@ writing anything down.
 
 import frappe
 from frappe import _
-from frappe.utils import add_days, cint, getdate, today
+from frappe.utils import add_days, cint, flt, getdate, today
 
 from upande_propagation import methods as pm
 
@@ -160,7 +160,7 @@ def batch_activities(batch, on_date=None):
 	if version:
 		spec = frappe.db.get_value(
 			"Crop Protocol Version", version,
-			["cycle_time_weeks", "max_multiplication_cycles",
+			["cycle_time_weeks", "max_multiplication_cycles", "cuttings_per_plant_per_week",
 			 "motherstock_life_weeks", "weeks_on_tray", "weeks_on_pot",
 			 "hardening_weeks", "rooting_success_pct", "route_summary"],
 			as_dict=True) or {}
@@ -307,7 +307,11 @@ def _verdict(doc, activity, here, form, version, stages, steps, spec, on_date,
 
 	# 4. The multiplication cycle. Cuttings come off motherstock on a rhythm,
 	#    and a round logged inside it is the same round being written twice.
-	if activity == "Cutting":
+	#    Not a motherstock cut every week at so many cuttings a plant: there the
+	#    cycles are build-up generations, not rounds of cutting, and a weekly cut
+	#    is the protocol being followed.
+	weekly = flt(spec.get("cuttings_per_plant_per_week")) > 0
+	if activity == "Cutting" and not weekly:
 		weeks = cint(spec.get("cycle_time_weeks"))
 		last = _last_cutting(doc.name)
 		if weeks and last:
