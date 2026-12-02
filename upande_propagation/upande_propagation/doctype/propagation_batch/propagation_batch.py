@@ -572,7 +572,15 @@ def count_put_in(batch_name, activity):
 	row = next((r for r in reversed(rows) if r.stage == stage), None)
 	if not row or not total or cint(row.qty_entered) == total:
 		return
+	added = total - cint(row.qty_entered)
 	row.qty_entered = total
+	if row.end_date:
+		# A late lift into pots on a motherstock already being cut: the plants
+		# go straight through the closed stage into the one the batch is at.
+		row.qty_exited = cint(row.qty_exited) + added
+		after = rows[rows.index(row) + 1] if rows.index(row) + 1 < len(rows) else None
+		if after:
+			after.qty_entered = cint(after.qty_entered) + added
 	before = rows[rows.index(row) - 1] if rows.index(row) > 0 else None
 	if before and before.end_date:
 		before.qty_exited = min(total, cint(before.qty_entered)) if cint(before.qty_entered) else total

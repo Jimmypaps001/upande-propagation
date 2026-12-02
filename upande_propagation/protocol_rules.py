@@ -245,8 +245,14 @@ def _verdict(doc, activity, here, form, version, stages, steps, spec, on_date,
 	# Once the batch has moved on, an earlier stage is closed: work logged
 	# there now would rewrite a stage the plants have left. A correction can
 	# be let through from Propagation Settings.
+	# Except a lift into pots on a motherstock: cutting starts on the first
+	# pots while later lifts are still in the trays, and those plants join the
+	# motherstock. What is left in the trays still caps it (motherstock.py).
+	from upande_propagation import motherstock as ms
+
+	late_lift = activity == ms.POTTING and target == "Pot" and ms.is_motherstock(doc)
 	if target and here >= 0 and pm.stage_index(target, method) < here and \
-			not ps.on("allow_previous_stage_logs"):
+			not late_lift and not ps.on("allow_previous_stage_logs"):
 		return {"allowed": False,
 		        "reason": _("{0} belongs to {1}, and this batch has moved on to {2}. "
 		                    "Corrections to earlier stages are switched off in "

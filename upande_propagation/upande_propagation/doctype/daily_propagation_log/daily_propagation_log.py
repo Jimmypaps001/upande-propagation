@@ -37,12 +37,12 @@ class DailyPropagationLog(Document):
 		method = pm.plan_of(frappe.db.get_value("Propagation Batch", self.propagation_batch,
 		                                   ["propagation_protocol", "propagation_method"], as_dict=True))
 		stage = pm.activity_stage(self.activity_type, method)
-		maybe_advance_stage(
-			self.propagation_batch,
-			stage,
-			on_date=self.log_date,
-			qty=cint(self.qty_done_today) or None,
-		)
+		qty = cint(self.qty_done_today) or None
+		if self.activity_type == "Cutting" and stage and pm.stage_index(stage, method) > 0:
+			# Cuttings off a motherstock are stems, not plants: the plants that
+			# move into cutting are the ones standing in the pots.
+			qty = None
+		maybe_advance_stage(self.propagation_batch, stage, on_date=self.log_date, qty=qty)
 		if cint(kind.adds_plants):
 			from upande_propagation.upande_propagation.doctype.propagation_batch.propagation_batch import (
 				add_to_stage,
