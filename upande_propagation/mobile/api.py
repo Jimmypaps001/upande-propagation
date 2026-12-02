@@ -338,7 +338,7 @@ def disease_log(unit=None, batch=None, limit=50):
 def add_log(propagation_batch, activity_type, log_date=None, qty_done_today=0,
             mortality_today=0, observations=None, weather_conditions=None,
             disease=None, severity=None, affected_qty=0, treatment_applied=None,
-            scan_barcode=None):
+            scan_barcode=None, plants_per_pot=None):
 	"""Write one log against a batch.
 
 	The controller fills in the variety, the unit and the running totals off the
@@ -363,6 +363,7 @@ def add_log(propagation_batch, activity_type, log_date=None, qty_done_today=0,
 	doc.observations = observations
 	doc.weather_conditions = weather_conditions
 	doc.scan_barcode = scan_barcode
+	doc.plants_per_pot = cint(plants_per_pot)
 	if activity_type == "Disease / Scouting":
 		doc.disease = disease
 		doc.severity = severity
@@ -371,7 +372,7 @@ def add_log(propagation_batch, activity_type, log_date=None, qty_done_today=0,
 	doc.insert()
 	return {"name": doc.name, "log_date": str(doc.log_date),
 			"activity_type": doc.activity_type,
-			"batch": doc.propagation_batch}
+			"batch": doc.propagation_batch, "pots": cint(doc.pots)}
 
 
 # --------------------------------------------------------------- the protocol
@@ -444,7 +445,7 @@ def new_consignment(supplier, variety, qty_received, arrival_date=None,
                     rejected_warehouse=None, rate=0,
                     supplier_delivery_note=None, uom=None,
                     propagation_plan=None, notes=None, company=None,
-                    unit=None, submit=1):
+                    unit=None, submit=1, expected_week=None, expected_units=None):
 	"""Record an arrival. It gets its consignment number here."""
 	_guard()
 	_settings.app_allows("app_new_consignment")
@@ -454,7 +455,8 @@ def new_consignment(supplier, variety, qty_received, arrival_date=None,
 		rejected_warehouse=rejected_warehouse, rate=rate,
 		supplier_delivery_note=supplier_delivery_note, uom=uom,
 		propagation_plan=propagation_plan, notes=notes, company=company,
-		unit=unit, submit=submit)
+		unit=unit, submit=submit, expected_week=expected_week,
+		expected_units=expected_units)
 
 
 @frappe.whitelist()
@@ -592,7 +594,7 @@ def set_trough(trough, variety, form, plants, set_date=None, units=None,
 @frappe.whitelist()
 @once
 def lift_trough(setting, lift_no, plants_taken, lift_date=None, destination=None,
-                notes=None, feed_plan=1):
+                notes=None, feed_plan=1, plants_per_pot=None):
 	"""Record a lift, and tell the production plan about it.
 
 	`feed_plan` writes the propagation actual the plan's variance engine reads,
@@ -602,7 +604,11 @@ def lift_trough(setting, lift_no, plants_taken, lift_date=None, destination=None
 	doc = frappe.get_doc("Trough Setting", setting)
 	row = next((r for r in doc.lifts if cint(r.lift_no) == cint(lift_no)), None)
 	if not row:
-		frappe.throw(_("{0} has no lift {1}.").format(setting, lift_no))
+		# A protocol with no lift schedule -- tissue culture kept as motherstock
+		# is lifted into pots as it is ready -- takes its lifts in turn.
+		if cint(lift_no) != len(doc.lifts) + 1:
+			frappe.throw(_("{0} has no lift {1}.").format(setting, lift_no))
+		row = doc.append("lifts", {"lift_no": cint(lift_no)})
 	row.lift_date = getdate(lift_date) if lift_date else today()
 	row.plants_taken = cint(plants_taken)
 	if destination:
@@ -610,6 +616,17 @@ def lift_trough(setting, lift_no, plants_taken, lift_date=None, destination=None
 	if notes:
 		row.notes = notes
 	doc.save()
+	potted = None
+	if doc.propagation_batch and cint(plants_taken) > 0:
+		from upande_propagation import motherstock as ms
+
+		batch = frappe.get_doc("Propagation Batch", doc.propagation_batch)
+		if ms.is_motherstock(batch):
+			# Off the trough and into pots: the same plants, now the motherstock.
+			# Unwrapped: the phone's client_id belongs to this lift, not to the log.
+			potted = add_log.__wrapped__(doc.propagation_batch, ms.POTTING, log_date=row.lift_date,
+			                 qty_done_today=plants_taken, plants_per_pot=plants_per_pot,
+			                 observations=_("Lift {0} off {1}").format(lift_no, doc.trough))
 	fed = None
 	if cint(feed_plan):
 		from upande_summer_flowers.summer_flowers import trough_actuals
@@ -619,7 +636,7 @@ def lift_trough(setting, lift_no, plants_taken, lift_date=None, destination=None
 	        "lifted": cint(doc.plants_lifted),
 	        "remaining": cint(doc.plants_remaining),
 	        "frees": str(doc.freed_on or ""),
-	        "variance": cint(row.variance), "fed_to_plan": fed}
+	        "variance": cint(row.variance), "fed_to_plan": fed, "potted": potted}
 
 
 @frappe.whitelist()
@@ -994,3 +1011,39 @@ def performance(unit=None, months=6, from_date=None, to_date=None, crop=None, va
 	return _perf.unit_performance(unit=unit, months=months, from_date=from_date, to_date=to_date,
 	                              crop=crop, variety=variety, route=route, stage=stage,
 	                              raised_for=raised_for, state=state)
+
+
+# ------------------------------------------------------------- tissue culture
+@frappe.whitelist()
+def expected_arrivals(unit=None, variety=None, form=None, weeks_back=4, weeks_ahead=8):
+	"""Deliveries the plans are waiting for, near today, to record an arrival against."""
+	_guard()
+	from upande_propagation import on_plan
+
+	until = str(add_days(getdate(today()), 7 * cint(weeks_ahead or 8)))
+	rows = on_plan.incoming(on_plan.plans_for(unit, _ops.company_of(unit) if unit else None),
+	                        with_requests=False, weeks_back=cint(weeks_back) or 4)
+	return [r for r in rows if r.get("kind") == "Delivery" and (r.get("date") or "") <= until
+	        and (not variety or r.get("variety") == variety)
+	        and (not form or r.get("form") == form)][:100]
+
+
+@frappe.whitelist()
+def motherstock_batches(unit=None, include_spent=0):
+	"""Every motherstock standing: trays, pots, and this week's cutting against expected."""
+	_guard()
+	from upande_propagation import motherstock as ms
+
+	return ms.batches(unit=unit, include_spent=include_spent)
+
+
+@frappe.whitelist()
+def motherstock(batch):
+	"""One motherstock: its lifts into pots and its cutting, week by week."""
+	_guard()
+	from upande_propagation import motherstock as ms
+
+	doc = frappe.get_doc("Propagation Batch", batch)
+	doc.check_permission("read")
+	# Only a batch that is potted and cut has a motherstock to show.
+	return ms.summary(doc) if ms.is_motherstock(doc) else None

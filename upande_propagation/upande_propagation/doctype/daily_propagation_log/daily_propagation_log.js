@@ -26,6 +26,7 @@ frappe.ui.form.on("Daily Propagation Log", {
 			const scout = !!k.is_scouting;
 			frm.toggle_display("mortality_today", loss);
 			frm.toggle_display("qty_done_today", !loss && !scout);
+			frm.toggle_display(["plants_per_pot", "pots"], act === "Potting Count");
 			if (frm.is_new()) {
 				if (!loss) frm.set_value("mortality_today", 0);
 				if (loss || scout) frm.set_value("qty_done_today", 0);

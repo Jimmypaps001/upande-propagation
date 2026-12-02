@@ -177,11 +177,16 @@ class TroughSetting(Document):
 		self.plants_lifted = taken
 		self.plants_remaining = max(0, cint(self.plants) - taken)
 		for r in rows:
+			# A lift nobody scheduled -- a crop lifted as it is ready -- has
+			# nothing to fall short of.
 			r.variance = (cint(r.plants_taken) - cint(r.plants_due)) \
-				if r.lift_date else 0
+				if r.lift_date and cint(r.plants_due) else 0
 		if self.status == "Discarded":
 			return
-		if rows and all(r.lift_date for r in rows):
+		# Lifted when the schedule is done, or, with no schedule, when the
+		# trough is empty: the first of several lifts must not free it.
+		scheduled = any(cint(r.plants_due) for r in rows)
+		if rows and all(r.lift_date for r in rows) and (scheduled or not self.plants_remaining):
 			self.status = "Lifted"
 			self.freed_on = max(getdate(r.lift_date) for r in rows)
 		elif taken:

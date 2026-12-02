@@ -20,6 +20,8 @@
   "logged_by",
   "counts_section",
   "qty_done_today",
+  "plants_per_pot",
+  "pots",
   "stuck_into",
   "cumulative_qty",
   "column_break_c1",
@@ -133,6 +135,20 @@
    "label": "Qty Done Today"
   },
   {
+   "fieldname": "plants_per_pot",
+   "fieldtype": "Int",
+   "label": "Plants per pot",
+   "non_negative": 1,
+   "depends_on": "eval:doc.activity_type=='Potting Count'"
+  },
+  {
+   "fieldname": "pots",
+   "fieldtype": "Int",
+   "label": "Pots",
+   "read_only": 1,
+   "depends_on": "eval:doc.activity_type=='Potting Count'"
+  },
+  {
    "fieldname": "stuck_into",
    "fieldtype": "Link",
    "label": "Stuck into",
@@ -236,7 +252,7 @@
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-11-28 18:00:00.000000",
+ "modified": "2026-12-02 10:00:00.000000",
  "modified_by": "Administrator",
  "module": "Upande Propagation",
  "name": "Daily Propagation Log",

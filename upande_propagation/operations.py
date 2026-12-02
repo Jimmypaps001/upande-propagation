@@ -294,7 +294,7 @@ def new_consignment(supplier, variety, qty_received, arrival_date=None,
                     form="Tissue Culture", warehouse=None, rejected_warehouse=None,
                     rate=0, supplier_delivery_note=None, uom=None,
                     propagation_plan=None, notes=None, company=None,
-                    unit=None, submit=1):
+                    unit=None, submit=1, expected_week=None, expected_units=None):
 	"""Write down a delivery. Supplier, variety, quantity -- and it has a number.
 
 	Submitted by default: an arrival that sits in draft is one the unit has to
@@ -314,6 +314,10 @@ def new_consignment(supplier, variety, qty_received, arrival_date=None,
 	doc.rejected_warehouse = rejected_warehouse
 	doc.supplier_delivery_note = supplier_delivery_note
 	doc.propagation_plan = propagation_plan
+	# The delivery the plan was waiting for, picked when the arrival was typed,
+	# so what came stands beside what was due.
+	doc.expected_week = expected_week
+	doc.expected_units = cint(expected_units)
 	doc.notes = notes
 	# The shed the phone is standing in decides the company, not whatever
 	# company this user happens to default to on the desk. A unit recording

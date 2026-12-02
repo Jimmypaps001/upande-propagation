@@ -22,6 +22,9 @@ class DailyPropagationLog(Document):
 		self.validate_batch()
 		self.validate_activity()
 		self.validate_counts()
+		from upande_propagation import motherstock
+
+		motherstock.check_potting(self)
 		self.set_batch_details()
 
 	def on_update(self):

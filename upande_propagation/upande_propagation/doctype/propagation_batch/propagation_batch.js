@@ -41,6 +41,35 @@ frappe.ui.form.on("Propagation Batch", {
 		}));
 	},
 
+	// Tissue culture kept as motherstock: the lifts into pots, and this
+	// week's cutting against what the protocol expects.
+	show_motherstock(frm) {
+		frappe.call({
+			method: "upande_propagation.mobile.api.motherstock",
+			args: { batch: frm.doc.name },
+		}).then((r) => {
+			const m = r.message;
+			if (!m) return;
+			const n = (x) => format_number(x || 0, null, 0);
+			const lifts = m.lifts
+				.map((l) => __("Lift {0} on {1}: {2} plants, {3} a pot, {4} pots",
+					[l.lift, frappe.datetime.str_to_user(l.date), n(l.plants), l.plants_per_pot, n(l.pots)]))
+				.join("<br>");
+			const w = m.this_week;
+			const html = `<div class="small">
+				<b>${__("Motherstock")}: ${m.state}</b> ·
+				${__("{0} put in trays, {1} still in trays, {2} mother plants in {3} pots",
+					[n(m.put_in), n(m.in_trays), n(m.mother_plants), n(m.pots)])}<br>
+				${lifts || __("Not lifted into pots yet.")}<br>
+				${m.first_cut_due ? __("First cut due {0}, cut until {1}. Full cutting {2} a week.",
+					[frappe.datetime.str_to_user(m.first_cut_due), m.ends_on ? frappe.datetime.str_to_user(m.ends_on) : "-", n(m.full_week)]) : ""}
+				${w ? "<br>" + __("This week {0} cut of {1} expected.", [n(w.cut), n(w.expected)]) : ""}
+				${m.cut_to_date ? "<br>" + __("So far {0} cut of {1} expected, {2} stuck.", [n(m.cut_to_date), n(m.expected_to_date), n(m.stuck)]) : ""}
+			</div>`;
+			frm.dashboard.add_section(html, __("Motherstock"));
+		});
+	},
+
 	refresh(frm) {
 		frm.trigger("propagation_method");
 		frm.trigger("follow_settings");
@@ -49,6 +78,7 @@ frappe.ui.form.on("Propagation Batch", {
 		if (frm.doc.docstatus !== 1) {
 			return;
 		}
+		frm.trigger("show_motherstock");
 
 		if (frm.doc.current_stage !== "Completed") {
 			frm.add_custom_button(__("Advance Stage"), () => frm.trigger("advance_stage"), __("Stage"));
