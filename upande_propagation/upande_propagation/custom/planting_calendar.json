@@ -14,7 +14,7 @@
    "name": "lnk-cb0adbe2be69",
    "parent": "Planting Calendar",
    "parentfield": "links",
-   "parenttype": "DocType"
+   "parenttype": "Customize Form"
   }
  ],
  "property_setters": [],

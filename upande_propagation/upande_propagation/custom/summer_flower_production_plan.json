@@ -14,7 +14,7 @@
    "name": "lnk-3c65c2f0a46e",
    "parent": "Summer Flower Production Plan",
    "parentfield": "links",
-   "parenttype": "DocType"
+   "parenttype": "Customize Form"
   },
   {
    "custom": 1,
@@ -27,7 +27,7 @@
    "name": "lnk-c0c3fb963198",
    "parent": "Summer Flower Production Plan",
    "parentfield": "links",
-   "parenttype": "DocType"
+   "parenttype": "Customize Form"
   },
   {
    "custom": 1,
@@ -40,7 +40,7 @@
    "name": "lnk-a419db33e800",
    "parent": "Summer Flower Production Plan",
    "parentfield": "links",
-   "parenttype": "DocType"
+   "parenttype": "Customize Form"
   },
   {
    "custom": 1,
@@ -53,7 +53,7 @@
    "name": "lnk-db1651b76ee9",
    "parent": "Summer Flower Production Plan",
    "parentfield": "links",
-   "parenttype": "DocType"
+   "parenttype": "Customize Form"
   }
  ],
  "property_setters": [],

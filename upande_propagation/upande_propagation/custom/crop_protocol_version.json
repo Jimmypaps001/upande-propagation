@@ -14,7 +14,7 @@
    "name": "lnk-b5513753fa01",
    "parent": "Crop Protocol Version",
    "parentfield": "links",
-   "parenttype": "DocType"
+   "parenttype": "Customize Form"
   },
   {
    "custom": 1,
@@ -27,7 +27,7 @@
    "name": "lnk-885cb53737e4",
    "parent": "Crop Protocol Version",
    "parentfield": "links",
-   "parenttype": "DocType"
+   "parenttype": "Customize Form"
   },
   {
    "custom": 1,
@@ -40,7 +40,7 @@
    "name": "lnk-111344803c4f",
    "parent": "Crop Protocol Version",
    "parentfield": "links",
-   "parenttype": "DocType"
+   "parenttype": "Customize Form"
   },
   {
    "custom": 1,
@@ -53,7 +53,7 @@
    "name": "lnk-a7a95e3ba619",
    "parent": "Crop Protocol Version",
    "parentfield": "links",
-   "parenttype": "DocType"
+   "parenttype": "Customize Form"
   }
  ],
  "property_setters": [],

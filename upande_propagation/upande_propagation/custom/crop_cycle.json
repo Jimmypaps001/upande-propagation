@@ -16,7 +16,7 @@
    "parent": "Crop Cycle",
    "parent_doctype": null,
    "parentfield": "links",
-   "parenttype": "DocType",
+   "parenttype": "Customize Form",
    "table_fieldname": null
   }
  ],

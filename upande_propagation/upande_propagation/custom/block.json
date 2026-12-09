@@ -16,7 +16,7 @@
    "parent": "Block",
    "parent_doctype": "Trough Setting",
    "parentfield": "links",
-   "parenttype": "DocType",
+   "parenttype": "Customize Form",
    "table_fieldname": "lifts"
   }
  ],
