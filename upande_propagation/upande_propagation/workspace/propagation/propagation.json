@@ -1,0 +1,390 @@
+{
+ "app": "upande_propagation",
+ "charts": [
+  {
+   "chart_name": "Propagation Funnel",
+   "label": "Propagation Funnel"
+  },
+  {
+   "chart_name": "Seedlings By Nursery Stage",
+   "label": "Seedlings By Nursery Stage"
+  },
+  {
+   "chart_name": "Seedling Dispatch Split",
+   "label": "Seedling Dispatch Split"
+  },
+  {
+   "chart_name": "Nursery Work Logged",
+   "label": "Nursery Work Logged"
+  },
+  {
+   "chart_name": "Nursery Mortality",
+   "label": "Nursery Mortality"
+  },
+  {
+   "chart_name": "Seedling Request Fulfilment",
+   "label": "Seedling Request Fulfilment"
+  }
+ ],
+ "content": "[{\"id\": \"prop_header\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h4\\\"><b>Propagation</b></span>\", \"col\": 12}}, {\"id\": \"prop_nc_1\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Active Propagation Batches\", \"col\": 3}}, {\"id\": \"prop_nc_2\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Seedlings In The Nursery\", \"col\": 3}}, {\"id\": \"prop_nc_3\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Seedlings Ready To Dispatch\", \"col\": 3}}, {\"id\": \"prop_nc_4\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Open Seedling Requests\", \"col\": 3}}, {\"id\": \"prop_nc_5\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Seedlings Planted This Month\", \"col\": 3}}, {\"id\": \"prop_nc_6\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Seedlings Sold This Month\", \"col\": 3}}, {\"id\": \"prop_nc_7\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Seedling Sales This Month\", \"col\": 3}}, {\"id\": \"prop_nc_8\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Cuttings Lost In The Nursery\", \"col\": 3}}, {\"id\": \"prop_h_funnel\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h6\\\">Cuttings in, seedlings out</span>\", \"col\": 12}}, {\"id\": \"prop_ch_funnel\", \"type\": \"chart\", \"data\": {\"chart_name\": \"Propagation Funnel\", \"col\": 12}}, {\"id\": \"prop_h_nursery\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h6\\\">In the nursery</span>\", \"col\": 12}}, {\"id\": \"prop_ch_stage\", \"type\": \"chart\", \"data\": {\"chart_name\": \"Seedlings By Nursery Stage\", \"col\": 6}}, {\"id\": \"prop_ch_split\", \"type\": \"chart\", \"data\": {\"chart_name\": \"Seedling Dispatch Split\", \"col\": 6}}, {\"id\": \"prop_ch_work\", \"type\": \"chart\", \"data\": {\"chart_name\": \"Nursery Work Logged\", \"col\": 6}}, {\"id\": \"prop_ch_mort\", \"type\": \"chart\", \"data\": {\"chart_name\": \"Nursery Mortality\", \"col\": 6}}, {\"id\": \"prop_ch_fulfil\", \"type\": \"chart\", \"data\": {\"chart_name\": \"Seedling Request Fulfilment\", \"col\": 6}}, {\"id\": \"prop_spacer_1\", \"type\": \"spacer\", \"data\": {\"col\": 12}}, {\"id\": \"sc0\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Arrivals\", \"col\": 3}}, {\"id\": \"sc1\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Propagation Batch\", \"col\": 3}}, {\"id\": \"sc2\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Propagation Plan\", \"col\": 3}}, {\"id\": \"sc3\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Seedling Dispatch\", \"col\": 3}}, {\"id\": \"sc4\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Seedling Request\", \"col\": 3}}, {\"id\": \"sc5\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Traceability\", \"col\": 3}}, {\"id\": \"sc6\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Portal View\", \"col\": 3}}, {\"id\": \"sc7\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Propagation Dashboard\", \"col\": 3}}, {\"id\": \"sp9\", \"type\": \"spacer\", \"data\": {\"col\": 12}}, {\"id\": \"cd0\", \"type\": \"card\", \"data\": {\"card_name\": \"Plans\", \"col\": 4}}, {\"id\": \"cd1\", \"type\": \"card\", \"data\": {\"card_name\": \"Arrivals\", \"col\": 4}}, {\"id\": \"cd2\", \"type\": \"card\", \"data\": {\"card_name\": \"Nursery\", \"col\": 4}}, {\"id\": \"cd3\", \"type\": \"card\", \"data\": {\"card_name\": \"Mother Stock\", \"col\": 4}}, {\"id\": \"cd4\", \"type\": \"card\", \"data\": {\"card_name\": \"Reports\", \"col\": 4}}, {\"id\": \"cd5\", \"type\": \"card\", \"data\": {\"card_name\": \"Setup\", \"col\": 4}}]",
+ "creation": "2026-08-04 11:51:02.648481",
+ "custom_blocks": [],
+ "docstatus": 0,
+ "doctype": "Workspace",
+ "for_user": "",
+ "hide_custom": 0,
+ "icon": "leaf",
+ "idx": 0,
+ "is_hidden": 0,
+ "label": "Propagation",
+ "links": [
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Plans",
+   "link_count": 4,
+   "onboard": 0,
+   "type": "Card Break"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Propagation Plan",
+   "link_count": 0,
+   "link_to": "Summer Flower Propagation Plan",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Propagation Actual",
+   "link_count": 0,
+   "link_to": "Summer Flower Propagation Actual",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Seedling Request",
+   "link_count": 0,
+   "link_to": "Seedling Request",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Client Request",
+   "link_count": 0,
+   "link_to": "Propagation Client Request",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Arrivals",
+   "link_count": 1,
+   "onboard": 0,
+   "type": "Card Break"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Plant Consignment",
+   "link_count": 0,
+   "link_to": "Plant Consignment",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Nursery",
+   "link_count": 4,
+   "onboard": 0,
+   "type": "Card Break"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Propagation Batch",
+   "link_count": 0,
+   "link_to": "Propagation Batch",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Daily Propagation Log",
+   "link_count": 0,
+   "link_to": "Daily Propagation Log",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Propagation Trough",
+   "link_count": 0,
+   "link_to": "Propagation Trough",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Seedling Dispatch",
+   "link_count": 0,
+   "link_to": "Seedling Dispatch",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Mother Stock",
+   "link_count": 2,
+   "onboard": 0,
+   "type": "Card Break"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Mother Block",
+   "link_count": 0,
+   "link_to": "Mother Block",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Budwood Harvest",
+   "link_count": 0,
+   "link_to": "Budwood Harvest",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Reports",
+   "link_count": 1,
+   "onboard": 0,
+   "type": "Card Break"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Propagation Traceability",
+   "link_count": 0,
+   "link_to": "Propagation Traceability",
+   "link_type": "Report",
+   "onboard": 0,
+   "report_ref_doctype": "Propagation Batch",
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Setup",
+   "link_count": 7,
+   "onboard": 0,
+   "type": "Card Break"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Propagation Protocol",
+   "link_count": 0,
+   "link_to": "Propagation Protocol",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Propagation Route",
+   "link_count": 0,
+   "link_to": "Propagation Route",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Propagation Stage",
+   "link_count": 0,
+   "link_to": "Propagation Stage",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Propagation Activity",
+   "link_count": 0,
+   "link_to": "Propagation Activity",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Trough Setting",
+   "link_count": 0,
+   "link_to": "Trough Setting",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Propagation Settings",
+   "link_count": 0,
+   "link_to": "Propagation Settings",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Crop Type",
+   "link_count": 0,
+   "link_to": "Crop Type",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  }
+ ],
+ "modified": "2026-12-09 19:00:00",
+ "modified_by": "Administrator",
+ "module": "Upande Propagation",
+ "name": "Propagation",
+ "number_cards": [
+  {
+   "label": "Active Propagation Batches",
+   "number_card_name": "Active Propagation Batches"
+  },
+  {
+   "label": "Seedlings In The Nursery",
+   "number_card_name": "Seedlings In The Nursery"
+  },
+  {
+   "label": "Seedlings Ready To Dispatch",
+   "number_card_name": "Seedlings Ready To Dispatch"
+  },
+  {
+   "label": "Open Seedling Requests",
+   "number_card_name": "Open Seedling Requests"
+  },
+  {
+   "label": "Seedlings Planted This Month",
+   "number_card_name": "Seedlings Planted This Month"
+  },
+  {
+   "label": "Seedlings Sold This Month",
+   "number_card_name": "Seedlings Sold This Month"
+  },
+  {
+   "label": "Seedling Sales This Month",
+   "number_card_name": "Seedling Sales This Month"
+  },
+  {
+   "label": "Cuttings Lost In The Nursery",
+   "number_card_name": "Cuttings Lost In The Nursery"
+  }
+ ],
+ "owner": "Administrator",
+ "parent_page": "",
+ "public": 1,
+ "quick_lists": [],
+ "roles": [],
+ "sequence_id": 72.0,
+ "shortcuts": [
+  {
+   "color": "Grey",
+   "doc_view": "List",
+   "label": "Arrivals",
+   "link_to": "Plant Consignment",
+   "stats_filter": "[]",
+   "type": "DocType"
+  },
+  {
+   "color": "Grey",
+   "doc_view": "List",
+   "label": "Propagation Batch",
+   "link_to": "Propagation Batch",
+   "stats_filter": "[]",
+   "type": "DocType"
+  },
+  {
+   "color": "Grey",
+   "doc_view": "List",
+   "label": "Propagation Plan",
+   "link_to": "Summer Flower Propagation Plan",
+   "stats_filter": "[]",
+   "type": "DocType"
+  },
+  {
+   "color": "Grey",
+   "doc_view": "List",
+   "label": "Seedling Dispatch",
+   "link_to": "Seedling Dispatch",
+   "stats_filter": "[]",
+   "type": "DocType"
+  },
+  {
+   "color": "Grey",
+   "doc_view": "List",
+   "label": "Seedling Request",
+   "link_to": "Seedling Request",
+   "stats_filter": "[]",
+   "type": "DocType"
+  },
+  {
+   "color": "Grey",
+   "label": "Traceability",
+   "link_to": "Propagation Traceability",
+   "stats_filter": "[]",
+   "type": "Report"
+  },
+  {
+   "color": "Cyan",
+   "doc_view": "",
+   "label": "Portal View",
+   "type": "URL",
+   "url": "/propagation"
+  },
+  {
+   "color": "Grey",
+   "label": "Propagation Dashboard",
+   "link_to": "Propagation",
+   "stats_filter": "[]",
+   "type": "Dashboard"
+  }
+ ],
+ "title": "Propagation",
+ "type": "Workspace"
+}
