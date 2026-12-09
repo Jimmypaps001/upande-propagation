@@ -1,0 +1,25 @@
+{
+ "custom_fields": [],
+ "custom_perms": [],
+ "doctype": "Block",
+ "links": [
+  {
+   "custom": 1,
+   "docstatus": 0,
+   "doctype": "DocType Link",
+   "group": "Raise",
+   "hidden": 0,
+   "is_child_table": 1,
+   "link_doctype": "Propagation Trough Lift",
+   "link_fieldname": "destination",
+   "name": "lnk-22a9df25b644",
+   "parent": "Block",
+   "parent_doctype": "Trough Setting",
+   "parentfield": "links",
+   "parenttype": "DocType",
+   "table_fieldname": "lifts"
+  }
+ ],
+ "property_setters": [],
+ "sync_on_migrate": 1
+}

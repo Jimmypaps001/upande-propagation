@@ -1,0 +1,25 @@
+{
+ "custom_fields": [],
+ "custom_perms": [],
+ "doctype": "Crop Cycle",
+ "links": [
+  {
+   "custom": 1,
+   "docstatus": 0,
+   "doctype": "DocType Link",
+   "group": "Raise",
+   "hidden": 0,
+   "is_child_table": 0,
+   "link_doctype": "Seedling Dispatch",
+   "link_fieldname": "target_crop_cycle",
+   "name": "lnk-3367df0761fd",
+   "parent": "Crop Cycle",
+   "parent_doctype": null,
+   "parentfield": "links",
+   "parenttype": "DocType",
+   "table_fieldname": null
+  }
+ ],
+ "property_setters": [],
+ "sync_on_migrate": 1
+}
