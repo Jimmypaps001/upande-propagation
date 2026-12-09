@@ -8,8 +8,8 @@ app_license = "mit"
 # Apps
 # ------------------
 
-# Seedling Dispatch links to Crop Cycle, which upande_agriculture owns.
-required_apps = ["upande_agriculture"]
+# Seedling Dispatch links to Crop Cycle, and the protocol logic lives there: upande_production owns both.
+required_apps = ["upande_production"]
 
 # Each item in the list will be shown as an app in the apps page
 # add_to_apps_screen = [
@@ -101,7 +101,11 @@ website_route_rules = [
 jinja = {"methods": ["upande_propagation.qr.qr_data_uri"]}
 
 after_install = "upande_propagation.install.after_install"
-after_migrate = "upande_propagation.install.after_migrate"
+after_migrate = [
+	"upande_propagation.install.after_migrate",
+	"upande_propagation.summer_flowers.setup.plant_quality.install",
+	"upande_propagation.summer_flowers.setup.propagation_units.install",
+]
 
 # Uninstallation
 # ------------
@@ -168,6 +172,25 @@ doc_events = {
 	"Stock Entry": {
 		"on_submit": "upande_propagation.batch_materials.on_stock_entry_change",
 		"on_cancel": "upande_propagation.batch_materials.on_stock_entry_change",
+	},
+	# Bought-in plant material (from upande_summer_flowers): the inspection gate and
+	# the plantings a receipt or invoice moves.
+	"Warehouse": {
+		"validate": "upande_propagation.summer_flowers.setup.propagation_units.mark_unit",
+	},
+	"Purchase Order": {
+		"validate": "upande_propagation.summer_flowers.plant_receipt.set_line_context",
+	},
+	"Purchase Receipt": {
+		"validate": "upande_propagation.summer_flowers.plant_receipt.set_line_context",
+		"on_submit": "upande_propagation.summer_flowers.plant_receipt.refresh_plantings",
+		"on_cancel": "upande_propagation.summer_flowers.plant_receipt.refresh_plantings",
+	},
+	"Purchase Invoice": {
+		"validate": "upande_propagation.summer_flowers.plant_receipt.set_line_context",
+		"before_submit": "upande_propagation.summer_flowers.plant_receipt.require_inspection",
+		"on_submit": "upande_propagation.summer_flowers.plant_receipt.refresh_plantings",
+		"on_cancel": "upande_propagation.summer_flowers.plant_receipt.refresh_plantings",
 	},
 }
 
@@ -288,3 +311,36 @@ doc_events = {
 # ------------
 # List of apps whose translatable strings should be excluded from this app's translations.
 # ignore_translatable_strings_from = []
+
+
+fixtures = [
+	{"dt": "Warehouse Type", "filters": [["name", "in", ["Propagation Unit"]]]},
+]
+
+
+# Paths upande_summer_flowers gained after the November port; old callers keep working.
+override_whitelisted_methods = {
+	"upande_summer_flowers.summer_flowers.doctype.summer_flower_motherstock_batch.summer_flower_motherstock_batch.cycle_options": "upande_propagation.upande_propagation.doctype.summer_flower_motherstock_batch.summer_flower_motherstock_batch.cycle_options",
+	"upande_summer_flowers.summer_flowers.doctype.summer_flower_motherstock_plan.summer_flower_motherstock_plan.for_plan": "upande_propagation.upande_propagation.doctype.summer_flower_motherstock_plan.summer_flower_motherstock_plan.for_plan",
+	"upande_summer_flowers.summer_flowers.doctype.summer_flower_propagation_plan.summer_flower_propagation_plan.build_from_plan": "upande_propagation.upande_propagation.doctype.summer_flower_propagation_plan.summer_flower_propagation_plan.build_from_plan",
+	"upande_summer_flowers.summer_flowers.plant_issue.dispatch_to_block": "upande_propagation.summer_flowers.plant_issue.dispatch_to_block",
+	"upande_summer_flowers.summer_flowers.plant_issue.issue_plants": "upande_propagation.summer_flowers.plant_issue.issue_plants",
+	"upande_summer_flowers.summer_flowers.plant_receipt.refresh_planting": "upande_propagation.summer_flowers.plant_receipt.refresh_planting",
+	"upande_summer_flowers.summer_flowers.plant_receipt.revise_to_delivered": "upande_propagation.summer_flowers.plant_receipt.revise_to_delivered",
+	"upande_summer_flowers.summer_flowers.propagation_actuals.app_actuals": "upande_propagation.summer_flowers.propagation_actuals.app_actuals",
+	"upande_summer_flowers.summer_flowers.propagation_solver.options": "upande_propagation.summer_flowers.propagation_solver.options",
+	"upande_summer_flowers.summer_flowers.propagation_solver.peak_options": "upande_propagation.summer_flowers.propagation_solver.peak_options",
+	"upande_summer_flowers.summer_flowers.setup.plant_quality.install": "upande_propagation.summer_flowers.setup.plant_quality.install",
+	"upande_summer_flowers.summer_flowers.trough_actuals.against_plan": "upande_propagation.summer_flowers.trough_actuals.against_plan",
+	"upande_summer_flowers.summer_flowers.trough_actuals.feed_actuals": "upande_propagation.summer_flowers.trough_actuals.feed_actuals",
+}
+
+# The roses app's propagation endpoints, kept at their upande_agriculture paths (see mobile/legacy.py).
+override_whitelisted_methods.update({
+	"upande_agriculture.api.promote_trial_to_cycle": "upande_propagation.flower_trial_api.promote_trial_to_cycle",
+	"upande_agriculture.mobile.api.productionCreateSeedlingRequest": "upande_propagation.mobile.legacy.productionCreateSeedlingRequest",
+	"upande_agriculture.mobile.api.productionListSeedlingRequests": "upande_propagation.mobile.legacy.productionListSeedlingRequests",
+	"upande_agriculture.mobile.api.productionListPropagationBatches": "upande_propagation.mobile.legacy.productionListPropagationBatches",
+	"upande_agriculture.mobile.api.productionRecordPropagationLog": "upande_propagation.mobile.legacy.productionRecordPropagationLog",
+	"upande_agriculture.mobile.api.productionListGrowerCandidates": "upande_propagation.mobile.legacy.productionListGrowerCandidates",
+})

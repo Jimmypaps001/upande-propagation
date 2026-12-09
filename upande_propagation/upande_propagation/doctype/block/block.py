@@ -24,11 +24,12 @@ import frappe
 from frappe.model.document import Document
 
 try:
-	from upande_agriculture.upande_agriculture.doctype.greenhouse.greenhouse import (
-		Greenhouse,
-	)
-except Exception:          # upande_agriculture absent: the block still saves
-	Greenhouse = None
+	from upande_production.crop_production.doctype.greenhouse.greenhouse import Greenhouse
+except Exception:
+	try:
+		from upande_agriculture.upande_agriculture.doctype.greenhouse.greenhouse import Greenhouse
+	except Exception:      # neither installed: the block still saves
+		Greenhouse = None
 
 
 class Block(Document):

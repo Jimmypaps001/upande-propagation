@@ -92,7 +92,7 @@ def ways_of(v):
 	Where the plan plants from lifts, the first lift is when plants are ready, so
 	the last stage on the bench is lengthened or shortened to meet it.
 	"""
-	from upande_summer_flowers.summer_flowers import crop_protocol as cp
+	from upande_production.summer_flowers import crop_protocol as cp
 
 	chains = cp.route_chains(v)
 	ways = list(v.get("ways") or [])
@@ -157,7 +157,7 @@ def ways_of(v):
 
 def _lifts(v, names):
 	try:
-		from upande_summer_flowers.summer_flowers import plan_overview as po
+		from upande_crop_material_planning.summer_flowers import plan_overview as po
 
 		return po._lifts(v, names) or []
 	except Exception:
