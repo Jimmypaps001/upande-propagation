@@ -63,6 +63,28 @@
    "collapsible": 1,
    "indent": 0,
    "keep_closed": 0,
+   "label": "Motherstock Plan",
+   "show_arrow": 0,
+   "type": "Link",
+   "link_type": "DocType",
+   "link_to": "Summer Flower Motherstock Plan"
+  },
+  {
+   "child": 1,
+   "collapsible": 1,
+   "indent": 0,
+   "keep_closed": 0,
+   "label": "Motherstock Batches",
+   "show_arrow": 0,
+   "type": "Link",
+   "link_type": "DocType",
+   "link_to": "Summer Flower Motherstock Batch"
+  },
+  {
+   "child": 1,
+   "collapsible": 1,
+   "indent": 0,
+   "keep_closed": 0,
    "label": "Propagation Actual",
    "show_arrow": 0,
    "type": "Link",
