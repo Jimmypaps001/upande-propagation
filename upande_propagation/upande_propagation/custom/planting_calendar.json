@@ -1,0 +1,22 @@
+{
+ "custom_fields": [],
+ "custom_perms": [],
+ "doctype": "Planting Calendar",
+ "links": [
+  {
+   "custom": 1,
+   "doctype": "DocType Link",
+   "group": "Ground",
+   "hidden": 0,
+   "is_child_table": 0,
+   "link_doctype": "Block",
+   "link_fieldname": "custom_current_planting",
+   "name": "lnk-cb0adbe2be69",
+   "parent": "Planting Calendar",
+   "parentfield": "links",
+   "parenttype": "DocType"
+  }
+ ],
+ "property_setters": [],
+ "sync_on_migrate": 1
+}

@@ -1,0 +1,61 @@
+{
+ "custom_fields": [],
+ "custom_perms": [],
+ "doctype": "Crop Protocol Version",
+ "links": [
+  {
+   "custom": 1,
+   "doctype": "DocType Link",
+   "group": "Raise",
+   "hidden": 0,
+   "is_child_table": 0,
+   "link_doctype": "Summer Flower Motherstock Batch",
+   "link_fieldname": "protocol",
+   "name": "lnk-b5513753fa01",
+   "parent": "Crop Protocol Version",
+   "parentfield": "links",
+   "parenttype": "DocType"
+  },
+  {
+   "custom": 1,
+   "doctype": "DocType Link",
+   "group": "Raise",
+   "hidden": 0,
+   "is_child_table": 0,
+   "link_doctype": "Summer Flower Motherstock Plan",
+   "link_fieldname": "protocol",
+   "name": "lnk-885cb53737e4",
+   "parent": "Crop Protocol Version",
+   "parentfield": "links",
+   "parenttype": "DocType"
+  },
+  {
+   "custom": 1,
+   "doctype": "DocType Link",
+   "group": "Raise",
+   "hidden": 0,
+   "is_child_table": 0,
+   "link_doctype": "Summer Flower Propagation Plan",
+   "link_fieldname": "protocol",
+   "name": "lnk-111344803c4f",
+   "parent": "Crop Protocol Version",
+   "parentfield": "links",
+   "parenttype": "DocType"
+  },
+  {
+   "custom": 1,
+   "doctype": "DocType Link",
+   "group": "Raise",
+   "hidden": 0,
+   "is_child_table": 0,
+   "link_doctype": "Trough Setting",
+   "link_fieldname": "crop_protocol_version",
+   "name": "lnk-a7a95e3ba619",
+   "parent": "Crop Protocol Version",
+   "parentfield": "links",
+   "parenttype": "DocType"
+  }
+ ],
+ "property_setters": [],
+ "sync_on_migrate": 1
+}

@@ -117,7 +117,7 @@
    "reqd": 1
   },
   {
-   "description": "How many times the cut is sent back to build another generation. Four at the most \u2014 that is how the farm works it. Each one divides the plantlets to buy, and costs one establishment off the weeks the line has left to cut.",
+   "description": "How many times the cut is sent back to build another generation. Four at the most — that is how the farm works it. Each one divides the plantlets to buy, and costs one establishment off the weeks the line has left to cut.",
    "fieldname": "multiplications",
    "fieldtype": "Int",
    "label": "Multiplications",
@@ -286,25 +286,6 @@
  ],
  "index_web_pages_for_search": 1,
  "links": [
-  {
-   "creation": "2026-11-03 00:00:00.000000",
-   "custom": 0,
-   "docstatus": 0,
-   "group": "Buy",
-   "hidden": 0,
-   "idx": 1,
-   "is_child_table": 0,
-   "link_doctype": "Summer Flower Procurement Plan",
-   "link_fieldname": "motherstock_plan",
-   "modified": "2026-11-03 00:00:00.000000",
-   "modified_by": "Administrator",
-   "owner": "Administrator",
-   "parent": "Summer Flower Motherstock Plan",
-   "parent_doctype": null,
-   "parentfield": "links",
-   "parenttype": "DocType",
-   "table_fieldname": null
-  },
   {
    "creation": "2026-11-03 00:00:00.000000",
    "custom": 0,

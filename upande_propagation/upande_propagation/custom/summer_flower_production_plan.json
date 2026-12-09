@@ -1,0 +1,61 @@
+{
+ "custom_fields": [],
+ "custom_perms": [],
+ "doctype": "Summer Flower Production Plan",
+ "links": [
+  {
+   "custom": 1,
+   "doctype": "DocType Link",
+   "group": "Raise",
+   "hidden": 0,
+   "is_child_table": 0,
+   "link_doctype": "Summer Flower Motherstock Batch",
+   "link_fieldname": "production_plan",
+   "name": "lnk-3c65c2f0a46e",
+   "parent": "Summer Flower Production Plan",
+   "parentfield": "links",
+   "parenttype": "DocType"
+  },
+  {
+   "custom": 1,
+   "doctype": "DocType Link",
+   "group": "Raise",
+   "hidden": 0,
+   "is_child_table": 0,
+   "link_doctype": "Summer Flower Motherstock Plan",
+   "link_fieldname": "production_plan",
+   "name": "lnk-c0c3fb963198",
+   "parent": "Summer Flower Production Plan",
+   "parentfield": "links",
+   "parenttype": "DocType"
+  },
+  {
+   "custom": 1,
+   "doctype": "DocType Link",
+   "group": "Raise",
+   "hidden": 0,
+   "is_child_table": 0,
+   "link_doctype": "Summer Flower Propagation Plan",
+   "link_fieldname": "production_plan",
+   "name": "lnk-a419db33e800",
+   "parent": "Summer Flower Production Plan",
+   "parentfield": "links",
+   "parenttype": "DocType"
+  },
+  {
+   "custom": 1,
+   "doctype": "DocType Link",
+   "group": "Raise",
+   "hidden": 0,
+   "is_child_table": 0,
+   "link_doctype": "Trough Setting",
+   "link_fieldname": "production_plan",
+   "name": "lnk-db1651b76ee9",
+   "parent": "Summer Flower Production Plan",
+   "parentfield": "links",
+   "parenttype": "DocType"
+  }
+ ],
+ "property_setters": [],
+ "sync_on_migrate": 1
+}
