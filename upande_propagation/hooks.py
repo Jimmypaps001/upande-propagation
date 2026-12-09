@@ -105,6 +105,7 @@ after_migrate = [
 	"upande_propagation.install.after_migrate",
 	"upande_propagation.summer_flowers.setup.plant_quality.install",
 	"upande_propagation.summer_flowers.setup.propagation_units.install",
+	"upande_propagation.summer_flowers.setup.desk_tile.ensure",
 ]
 
 # Uninstallation
