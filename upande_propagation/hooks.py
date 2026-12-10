@@ -102,6 +102,11 @@ jinja = {"methods": ["upande_propagation.qr.qr_data_uri"]}
 
 after_install = "upande_propagation.install.after_install"
 after_migrate = "upande_propagation.install.after_migrate"
+# The Summer Flower propagation / motherstock doctypes taken over from upande_summer_flowers when it is uninstalled
+# (summer_flowers_adoption.py): moved before the uninstall, not imported over that app's rows while it is installed.
+before_install = "upande_propagation.summer_flowers_adoption.before_install"
+before_migrate = "upande_propagation.summer_flowers_adoption.before_migrate"
+before_app_uninstall = "upande_propagation.summer_flowers_adoption.before_app_uninstall"
 
 # Uninstallation
 # ------------
