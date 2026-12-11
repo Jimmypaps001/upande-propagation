@@ -833,14 +833,46 @@ PLAN_DOCTYPE = "Summer Flower Propagation Plan"
 
 @frappe.whitelist()
 def propagation_plans():
-	"""Propagation plans, where this site keeps them (the planning side owns the doctype)."""
+	"""Propagation plans, where this site keeps them (the planning side owns the doctype), each with the
+	farm's company and whether work has started: any batch, weekly count or arrival recorded against it."""
 	_guard()
 	# The table can outlive its doctype (the planning side not installed): ask for both.
 	if not (_plan_links.available() and frappe.db.exists("DocType", PLAN_DOCTYPE)):
 		return []
-	return frappe.get_all(PLAN_DOCTYPE, filters={"docstatus": ["<", 2]},
-						  fields=["name", "variety", "farm", "season", "status", "propagation_unit"],
-						  order_by="modified desc", limit_page_length=200)
+	rows = frappe.get_all(PLAN_DOCTYPE, filters={"docstatus": ["<", 2]},
+						  fields=["name", "variety", "farm", "season", "status", "propagation_unit", "company"],
+						  order_by="modified desc", limit_page_length=500)
+	if not rows:
+		return rows
+	names = [r.name for r in rows]
+	farms = list({r.farm for r in rows if r.farm})
+	items = list({r.variety for r in rows if r.variety})
+	# The business unit is the farm's company: plans were sometimes saved under another company.
+	farm_company = dict(frappe.get_all("Farm", filters={"name": ["in", farms]}, fields=["name", "company"],
+									   as_list=True)) if farms else {}
+	item_name = dict(frappe.get_all("Item", filters={"name": ["in", items]}, fields=["name", "item_name"],
+									as_list=True)) if items else {}
+	work = {}
+	for key, doctype in (("batches", "Propagation Batch"), ("counts", "Summer Flower Propagation Actual"),
+						 ("arrivals", "Plant Consignment")):
+		if not frappe.db.exists("DocType", doctype) or not frappe.db.has_column(doctype, "propagation_plan"):
+			continue
+		for plan, n, last in frappe.db.sql(
+			f"""select propagation_plan, count(*), max(creation) from `tab{doctype}`
+			where propagation_plan in %(names)s and docstatus < 2 group by propagation_plan""",
+			{"names": names},
+		):
+			w = work.setdefault(plan, {"batches": 0, "counts": 0, "arrivals": 0, "last": None})
+			w[key] = n
+			w["last"] = max(filter(None, [w["last"], last]))
+	for r in rows:
+		w = work.get(r.name) or {"batches": 0, "counts": 0, "arrivals": 0, "last": None}
+		r.variety_name = item_name.get(r.variety) or r.variety
+		r.company = farm_company.get(r.farm) or r.company
+		r.batches, r.counts, r.arrivals = w["batches"], w["counts"], w["arrivals"]
+		r.started = bool(w["batches"] or w["counts"] or w["arrivals"])
+		r.last_activity = str(w["last"].date()) if w["last"] else None
+	return rows
 
 
 # Doctypes whose Select options the phone may read (it never keeps its own copy).
